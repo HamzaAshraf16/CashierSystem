@@ -1,0 +1,158 @@
+@if(cashier()=="Manager"){
+  <div class="purchase-board" dir="rtl">
+  <section class="purchase-shell">
+    <aside class="purchase-hero text-white">
+      <div class="hero-logo">
+        <i class="fa-solid fa-gem text-dark"></i>
+      </div>
+
+      <p>كريستال للأدوات المنزلية</p>
+      <h1>مركز المشتريات</h1>
+      <span>إدارة فواتير الموردين، المدفوعات.</span>
+
+      <button class="create-btn" routerLink="/buyoperation">
+        <i class="fa-solid fa-plus"></i>
+        فاتورة شراء جديدة
+      </button>
+    </aside>
+
+    <main class="purchase-main">
+      <header class="topbar">
+        <div>
+          <h2>فواتير الشراء</h2>
+          <p>آخر العمليات المسجلة على الموردين والمخزون</p>
+        </div>
+
+        <div>
+          <button class="btn" title="تحديث" (click)="loadData()"><i class="fa-solid fa-rotate-right"></i></button>
+          <button class="btn" (click)="exportToExcel()"><i class="fa-solid fa-file-export text-success"></i> تصدير</button>
+        </div>
+      </header>
+
+      <section class="metric-ribbon">
+        <article>
+          <span>الفواتير</span>
+          <strong>{{totalbuyCount()}}</strong>
+        </article>
+        <article>
+          <span>المشتريات</span>
+          <strong>{{totalbuyVolume()|currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+        </article>
+        <article>
+          <span>المدفوع</span>
+          <strong>{{totalpaidAmount()|currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+        </article>
+        <article>
+          <span>المتبقي</span>
+          <strong class="danger">{{totalDebts()|currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+        </article>
+      </section>
+
+      <section class="filter-card">
+        <div class="search-box">
+          <i class="fa-solid fa-magnifying-glass"></i>
+          <input type="text" placeholder="بحث بالمورد، رقم الفاتورة..." 
+           [ngModel]="searchQuery()" 
+          (ngModelChange)="searchQuery.set($event)"/>
+        </div>
+
+        <div class="filters">
+     <select [ngModel]="selectedPaymentMode()" (ngModelChange)="selectedPaymentMode.set($event)">
+      <option value="">كل طرق الدفع</option>
+      <option value="Cash">نقدي</option>
+      <option value="Partial">آجل</option>
+      <option value="Credit">تحويل</option>
+    </select>
+
+    <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event)">
+      <option value="">كل الحالات</option>
+      <option value="completed">مكتملة</option>
+      <option value="hasRemaining">عليها متبقي</option>
+      <option value="fullReturned">مرتجع بالكامل</option>
+      <option value="partialReturned">مرتجع جزئياً</option>
+    </select>
+
+    <input 
+      type="date" 
+      [ngModel]="selectedDate()" 
+      (ngModelChange)="selectedDate.set($event)" />
+  </div>
+  </section>
+
+      
+      <section class="invoice-timeline">
+        @for(item of filteredBuy() | paginate: { itemsPerPage: 5, currentPage: currentPage };track item.id){
+             <article class="invoice-ticket" [class.muted]="item.isReturned">
+          <div class="ticket-side">
+            <span>#{{item.id}}</span>
+            <i class="fa-solid fa-boxes-stacked"></i>
+          </div>
+
+          <div class="ticket-body">
+            <div class="ticket-head">
+              <div>
+                <h3>{{item.supplierName}}</h3>
+                <p>{{item.invoiceDate | date:'yyyy/MM/dd'}}</p>
+              </div>
+            @if(item.paymentMode === 'Partial' && item.isReturned==false){
+              <span class="status pending">عليها متبقي</span>
+              }@else if(item.isReturned==true){
+                <span class="text-white status returned">مرتجع</span>
+              }@else {
+                 <span class="status active">مكتملة</span>
+              }            
+            </div>
+
+            <div class="ticket-values">
+              <div><span>الإجمالي</span><strong>{{item.netTotal | currency:' EGP ' :'symbol':'1.0-0' }}</strong></div>
+              <div><span>المدفوع</span><strong class="good">{{item.paidAmount |currency:' EGP ' :'symbol':'1.0-0'}}</strong></div>
+              <div><span>المتبقي</span><strong>{{item.remainingAmount |currency:' EGP ' :'symbol':'1.0-0'}}</strong></div>
+              <div>
+                <span>طريقة الدفع</span>
+              @if (item.paymentMode === 'Partial') {
+            <strong>آجل</strong>
+             } @else if (item.paymentMode === 'Credit') {
+             <strong>تحويل</strong>
+             } @else {
+              <strong>نقدي</strong>
+             }
+              </div>
+            </div>
+
+            <div class="ticket-footer">
+              <div class="progress-track">
+                <span [style.width]="item.remainingAmount==0 ? '100%':'50%' " >
+                </span>
+              </div>
+              <div class="actions">
+                <button title="عرض" (click)="openDetails(item)"><i class="fa-solid fa-eye"></i></button>
+                <button title="طباعة" (click)="printReceipt(item)"><i class="fa-solid fa-print"></i></button>
+                <button title="استرجاع" (click)="triggerReturn(item)"><i class="fa-solid fa-rotate-left"></i></button>
+              </div>
+            </div>
+          </div>
+        </article>
+       }  
+       @empty {
+        <div class="text-danger text-center fs-3">لا توجد فواتير مطابقة</div>
+       }
+       <app-details-modal 
+                 [data]="selectedbuyForDetails()"
+                 (closeEvent)="closeDetails()">
+       </app-details-modal>
+       
+     <div class="mt-4 pagination-container text-center">
+      <pagination-controls
+        (pageChange)="currentPage = $event"
+        previousLabel="السابق"
+        nextLabel="التالي"
+        screenReaderPaginationLabel="التنقل بين الصفحات"
+        screenReaderPageLabel="صفحة"
+        screenReaderCurrentLabel="أنت في الصفحة الحالية">
+      </pagination-controls>
+    </div>
+      </section>
+    </main>
+  </section>
+</div>
+}

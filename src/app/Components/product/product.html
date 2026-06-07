@@ -1,0 +1,256 @@
+<div class="inventory-page" dir="rtl">
+  <section class="inventory-hero">
+    <div class="hero-info">
+      <div class="diamond-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <div>
+        <p>كريستال للأدوات المنزلية</p>
+        <h1>إدارة المخزون والمنتجات</h1>
+        <span>متابعة المنتجات، الكميات، الأسعار، وحالة التوفر داخل المتجر</span>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button class="ghost-btn" (click)="exportToExcel()">
+        <i class="fa-solid fa-file-export"></i>
+        تصدير
+      </button>
+
+    
+    </div>
+  </section>
+
+  <section class="stock-overview">
+    <article>
+      <i class="fa-solid fa-boxes-stacked"></i>
+      <span>إجمالي المنتجات</span>
+      <strong>{{productCount()}}</strong>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-check-circle"></i>
+      <span>منتجات متاحة</span>
+      <strong>{{totalAvailableProducts()}}</strong>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <span>مخزون منخفض</span>
+      <strong class="warn">{{totalLowStockProducts()}}</strong>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-circle-xmark"></i>
+      <span>نفد المخزون</span>
+      <strong class="danger">{{totalOutOfStockProducts()}}</strong>
+    </article>
+  </section>
+
+  <section class="inventory-tools">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="ابحث باسم المنتج، الكود، أو الوحدة..." 
+      [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"
+      />
+    </div>
+
+    <div class="tool-filters">
+      <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event)">
+    <option value="">كل الحالات</option>
+    <option value="available">متاح</option>
+    <option value="lowStock">مخزون منخفض</option>
+    <option value="outOfStock">نفد المخزون</option>
+    <option value="inactive">غير نشط</option>
+  </select>
+
+  <select [ngModel]="selectedMainUnit()" (ngModelChange)="selectedMainUnit.set($event)">
+    <option value="">كل الوحدات الرئيسية</option>
+    @for (unit of availableMainUnits(); track unit) {
+      <option [value]="unit">{{ unit }}</option>
+    }
+  </select>
+
+  <select [ngModel]="selectedSubUnit()" (ngModelChange)="selectedSubUnit.set($event)">
+    <option value="">كل الوحدات الفرعية</option>
+    @for (unit of availableSubUnits(); track unit) {
+      <option [value]="unit">{{ unit }}</option>
+    }
+  </select>
+
+    </div>
+  </section>
+
+  <section class="inventory-layout">
+    <aside class="insight-panel">
+      <div class="panel-head">
+        <h2>ملخص المخزون</h2>
+        <span>قراءة سريعة للحالة</span>
+      </div>
+
+      <div class="stock-meter" [style.--percent]="availablePercentage()">
+        <div class="meter-ring">
+           <strong>{{ availablePercentage() }}%</strong>
+          <span>متاح</span>
+        </div>
+      </div>
+
+      <div class="insight-list mt-3">
+        <div>
+          <span>قيمة شراء المخزون</span>
+          <strong>{{totalbuyProduct()| currency:' EGP ' :'symbol':'1.0-0'}}</strong>
+        </div>
+
+        <div>
+          <span>قيمة البيع المتوقعة للجملة</span>
+          <strong>{{totalsellMain()| currency:' EGP ' :'symbol':'1.0-0'}}</strong>
+        </div>
+        <div>
+          <span>قيمة البيع المتوقعة للنص جملة</span>
+          <strong>{{totalsellhalf()| currency:' EGP ' :'symbol':'1.0-0'}}</strong>
+        </div>
+         <div>
+          <span>قيمة البيع المتوقعة للقطاعي </span>
+          <strong>{{totalsellSubunnit()| currency:' EGP ' :'symbol':'1.0-0'}}</strong>
+        </div>
+      </div>
+    </aside>
+
+    <main class="products-section">
+      <div class="section-head">
+        <div>
+          <h2>قائمة المنتجات</h2>
+          <p>إدارة الأسعار والوحدات والكميات المتاحة</p>
+        </div>
+          <button class="btn btn-outline-dark" (click)="openProductModal()">
+        <i class="fa-solid fa-plus"></i>
+        منتج جديد
+      </button>
+      </div>
+
+      <div class="products-grid">
+        @for (product of filteredProduct() | paginate: { itemsPerPage: 6, currentPage: currentPage }; track product.id) {
+     <article class="product-card"
+           [class.danger-card]="product.subUnitNum <= 0"
+           [class.warning-card]="product.subUnitNum > 0 && product.subUnitNum <= (product.subUnitNum / product.mainUnitNum)">
+
+    <div class="product-top">
+      <div class="d-flex align-items-center">
+          <div class="product-icon">
+        
+            <i class="fa-solid fa-box-open"></i>
+        
+            </div>
+             <div class="me-2">
+        <strong>#{{product.id}}</strong>
+      </div>
+      
+      </div>
+     
+      <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1 rounded-pill small fw-bold">
+            <i class="fa-solid fa-layer-group me-1 small"></i>
+            {{ product.group  }}
+          </span>
+          @if (!product.isActive) {
+          <span class="status out">غير نشط</span>
+          } @else if (product.subUnitNum <= 0) {
+            <span class="status out">نفد</span>
+          }@else if (product.subUnitNum <= (product.subUnitNum / product.mainUnitNum)) {          
+            <span class="status low">منخفض</span>
+          } @else {
+           <span class="status available">متاح</span>
+          }
+    </div>
+
+    <h3>{{ product.name }}</h3>
+
+    <p>
+      {{ product.mainUnitName }} / {{ product.subUnitName }}
+      ·
+      {{ product.allowRetailSale ? 'بيع قطاعي متاح' : 'بيع قطاعي غير متاح' }}
+    </p>
+
+    <div class="product-stock ">
+      <div>
+        <span>{{ product.mainUnitName }}</span>
+        <strong>{{ product.mainUnitNum }}</strong>
+      </div>
+       <div>
+        <span> {{product.subUnitName}}  لكل  {{product.mainUnitName}}</span>
+        <strong>{{ (product.subUnitNum / product.mainUnitNum) }}</strong>
+      </div>
+      <div>
+        <span>مخزون {{ product.subUnitName }} </span>
+        <strong>{{ product.subUnitNum }}</strong>
+      </div>
+
+      
+
+    </div>
+
+    <div class="price-list">
+      <div>
+        <span>شراء / {{ product.mainUnitName }}</span>
+        <strong>{{ product.purchasePricePerMainUnit| currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+      </div>
+
+      <div>
+        <span>جملة / {{ product.mainUnitName }}</span>
+        <strong>{{ product.wholesalePricePerMainUnit| currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+      </div>
+
+      <div>
+        <span>نصف جملة / {{ product.mainUnitName }}</span>
+        <strong>{{ product.halfWholesalePricePerMainUnit | currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+      </div>
+
+      <div>
+        <span>قطاعي / {{ product.subUnitName }}</span>
+        <strong>{{ product.retailPricePerSubUnit | currency:' EGP ' :'symbol':'1.0-0' }}</strong>
+      </div>
+    </div>
+
+    <div class="product-meta">
+      <span>
+        <i class="fa-regular fa-calendar"></i>
+        أضيف في {{ product.createdAt | date:'yyyy/MM/dd' }}
+      </span>
+
+      @if (product.updatedAt) {
+        <span>
+          <i class="fa-regular fa-clock"></i>
+          آخر تحديث {{ product.updatedAt | date:'yyyy/MM/dd' }}
+        </span>
+      }
+    </div>
+
+    <div class="card-actions">
+      <button title="تعديل" (click)="openProductModal(product)"><i class="fa-solid fa-pen"></i></button>
+      <button class="delete-btn" title="حذف" (click)="DeleteProduct(product.id)"><i class="fa-solid fa-trash"></i></button>
+    </div>
+  </article>
+        } @empty {
+         <div class="text-danger fs-4 ">لا توجد فواتير مطابقة</div>     
+        }
+ 
+      </div>
+       <div class="mt-4 pagination-container text-center">
+      <pagination-controls
+        (pageChange)="currentPage = $event"
+        previousLabel="السابق"
+        nextLabel="التالي"
+        screenReaderPaginationLabel="التنقل بين الصفحات"
+        screenReaderPageLabel="صفحة"
+        screenReaderCurrentLabel="أنت في الصفحة الحالية">
+      </pagination-controls>
+      </div>
+      <app-product-modal 
+  [(isOpen)]="isModalOpen" 
+  [isEditMode]="isEditMode()" 
+  [productData]="selectedProduct()"
+  (save)="handleSaveProduct($event)">
+</app-product-modal>
+    </main>
+  </section>
+</div>

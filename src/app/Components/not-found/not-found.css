@@ -1,0 +1,50 @@
+.not-found-wrapper {
+  background: linear-gradient(135deg, #f8fafc 0%, #e2e8f0 100%);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+
+.not-found-card {
+  max-width: 580px;
+  width: 100%;
+  background-color: #ffffff;
+  border-radius: 16px;
+  box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.05) !important;
+}
+
+.icon-stack {
+  filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.04));
+}
+
+.icon-stack .fa-file-invoice-dollar {
+  color: #64748b; 
+}
+
+.icon-stack .fa-search {
+  color: #050505; 
+  margin-top: -5px;
+}
+
+.error-code {
+  font-size: calc(5rem + 2vw);
+  background-color: #050505;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+
+/* تنسيق النصوص */
+.lang-ar {
+  font-size: 1.25rem;
+  color: #050505;
+}
+
+.lang-en {
+  font-size: 0.95rem;
+  color: #64748b;
+}
+
+
+
+
+

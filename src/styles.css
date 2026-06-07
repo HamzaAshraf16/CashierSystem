@@ -1,1 +1,316 @@
 /* You can add global styles to this file, and also import other style files */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+html,body{
+    direction: rtl;
+    text-align: right;
+
+}
+.nav-link{
+    transition: unset !important;
+}
+.nav-item{
+    padding-left: 10px;
+}
+
+html, body { height: 100%; }
+body { margin: 0; font-family: Roboto, "Helvetica Neue", sans-serif; }
+
+
+
+.crystal-swal-popup {
+  border-radius: 16px !important;
+  padding: 32px !important;
+  font-family: "Cairo", system-ui, sans-serif !important;
+  border: 1px solid #e3e8ec !important;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.06) !important;
+}
+
+.crystal-swal-wide {
+  width: min(840px, calc(100vw - 32px)) !important;
+}
+
+.crystal-swal-title {
+  color: #000000 !important;
+  font-size: 22px !important;
+  font-weight: 800 !important;
+  padding-bottom: 12px !important;
+  border-bottom: 1px solid #e3e8ec !important;
+}
+
+.crystal-swal-confirm,
+.crystal-swal-cancel {
+  min-width: 140px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 8px;
+  padding: 0 24px;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+  margin: 0 6px;
+  transition: background-color 0.15s;
+}
+
+.crystal-swal-confirm {
+  background-color: #000000;
+  color: #ffffff;
+}
+
+.crystal-swal-confirm:hover {
+  background-color: #212529;
+}
+
+.crystal-swal-cancel {
+  background-color: #f1f3f5;
+  color: #212529;
+}
+
+.crystal-swal-cancel:hover {
+  background-color: #e9ecef;
+}
+
+.alert-preview-modal-body {
+  text-align: right;
+  margin-top: 16px;
+}
+
+.alert-summary-top-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.alert-summary-top-grid div,
+.alert-totals-bottom-box div {
+  border-radius: 8px;
+  background-color: #f8f9fa;
+  border: 1px solid #e3e8ec;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.alert-summary-top-grid span,
+.alert-totals-bottom-box span {
+  color: #6c757d;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.alert-summary-top-grid strong,
+.alert-totals-bottom-box strong {
+  color: #000000;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.alert-items-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 20px 0;
+  font-size: 13px;
+}
+
+.alert-items-table th {
+  color: #6c757d;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-bottom: 2px solid #e3e8ec;
+}
+
+.alert-items-table td {
+  border-bottom: 1px solid #e3e8ec;
+  padding: 12px;
+}
+
+.table-row-inner-unit-pill {
+  background-color: #f1f3f5;
+  padding: 2px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.alert-totals-bottom-box {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin-top: 20px;
+  border-top: 1px solid #e3e8ec;
+  padding-top: 20px;
+}
+
+.alert-totals-bottom-box .highlighted-total-dark-box {
+  background-color: #000000;
+  border-color: #000000;
+}
+
+.alert-totals-bottom-box .highlighted-total-dark-box span { color: rgba(255, 255, 255, 0.7); }
+.alert-totals-bottom-box .highlighted-total-dark-box strong { color: #ffffff; font-size: 16px; }
+
+.alert-totals-bottom-box .red-danger-text {
+  color: #dc3545;
+}
+
+
+/* ==========================================================================
+   كود الهندسة العالمية للطباعة وعمل Zoom التلقائي - نظام كريستال لإدارة المبيعات
+   ========================================================================== */
+@media print {
+  @page { margin: 0mm !important; }
+
+  /* ── hide everything except the receipt ── */
+  header, nav, .navbar, .sidebar, .side-nav, .top-bar, .app-header,
+  button, .no-print, .sales-page, .stats-grid, .toolbar,
+  .invoice-panel, .mobile-list, .page-header,.custom-modal-backdrop,
+  form, table:not(.receipt-items-print-table) {
+    display: none !important;
+    height: 0 !important;
+    overflow: hidden !important;
+  }
+
+  html, body, app-root, main {
+    background: #fff !important;
+    color: #000 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: none !important;
+  }
+  
+  /* ── receipt zone ── */
+  #receipt-print-zone {
+    display: block !important;
+    visibility: visible !important;
+    position: absolute !important;
+    top: 0 !important;
+    left: 50% !important;
+    transform: translateX(-50%) !important;
+    width: 76mm !important;
+    max-width: 76mm !important;
+    margin: 0 !important;
+    padding: 4mm 2mm !important;
+    box-sizing: border-box !important;
+    background: #fff !important;
+    color: #000 !important;
+    direction: rtl !important;
+    font-family: 'Segoe UI', Cairo, Arial, sans-serif !important;
+    font-size: 11px !important;
+  }
+
+  /* ── header ── */
+  .receipt-header-container { text-align: center; margin-bottom: 4px; }
+  .receipt-header-container h2 { margin: 0 0 2px; font-size: 15px; font-weight: 800; }
+  .receipt-subtitle { margin: 1px 0; font-size: 10.5px; color: #444; }
+  .receipt-invoice-number { font-size: 11px; font-weight: 700; margin: 3px 0 0; }
+
+  /* ── dashed lines: use <hr> not border-top on block divs ── */
+  .print-dashed-line {
+    display: block !important;
+    border: none !important;
+    border-top: 1px dashed #000 !important;
+    margin: 5px 0 !important;
+    height: 0 !important;
+    width: 100% !important;
+    background: none !important;
+  }
+
+  /* ── metadata rows ── */
+  .receipt-metadata-container p,
+  .receipt-totals-print-block p {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: baseline !important;
+    margin: 3px 0 !important;
+    font-size: 10.5px !important;
+    line-height: 1.4 !important;
+  }
+  .receipt-metadata-container p span,
+  .receipt-totals-print-block p span {
+    color: #333;
+    white-space: nowrap;
+    margin-left: 4px;
+  }
+  .receipt-val { text-align: left; font-weight: 700; }
+
+  /* ── items table ── */
+  .receipt-items-print-table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    table-layout: fixed !important;
+    margin: 6px 0 !important;
+    font-size: 10.5px !important;
+    display: table !important;
+  }
+  .receipt-items-print-table thead th {
+    border-bottom: 1.5px solid #000 !important;
+    padding: 3px 2px 5px !important;
+    font-weight: 700 !important;
+    font-size: 10px !important;
+  }
+  .receipt-items-print-table td {
+    padding: 4px 2px !important;
+    vertical-align: middle !important;
+    word-break: break-word !important;
+  }
+  /* subtle row separator */
+  .receipt-items-print-table tbody tr + tr td {
+    border-top: 0.5px dashed #ccc !important;
+  }
+
+  /* column widths — fixed so numbers never overflow into name */
+  .th-name,  .td-name  { width: 42% !important; text-align: right !important; }
+  .th-qty,   .td-qty   { width: 13% !important; text-align: center !important; }
+  .th-price, .td-price { width: 22% !important; text-align: center !important; }
+  .th-total, .td-total { width: 23% !important; text-align: left !important; }
+
+  .print-item-main-title {
+    display: block !important;
+    font-weight: 600 !important;
+    font-size: 10px !important;
+    line-height: 1.35 !important;
+  }
+
+  /* prevent number columns wrapping */
+  .td-qty, .td-price, .td-total {
+    white-space: nowrap !important;
+  }
+
+  /* ── totals block ── */
+  .receipt-totals-print-block { margin: 4px 0; }
+
+  .print-net-total-row {
+    display: flex !important;
+    justify-content: space-between !important;
+    align-items: center !important;
+    border: 1.5px solid #000 !important;
+    padding: 5px 7px !important;
+    margin: 7px 0 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+    background: #f5f5f5 !important;
+  }
+  .net-price-badge { font-size: 13px !important; }
+
+  /* ── footer ── */
+  .receipt-footer-container {
+    text-align: center;
+    margin-top: 8px;
+    font-size: 9.5px;
+    line-height: 1.5;
+  }
+  .footer-thanks { font-weight: 800; font-size: 11px; margin: 2px 0; }
+  .footer-system-text { font-size: 8.5px; color: #444; }
+
+  tr, td, th { page-break-inside: avoid; }
+  
+}

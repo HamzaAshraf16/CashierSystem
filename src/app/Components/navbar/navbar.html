@@ -1,0 +1,174 @@
+<!-- Sidebar / Offcanvas -->
+<div
+  class="offcanvas offcanvas-start crystal-sidebar"
+  tabindex="-1"
+  id="offcanvas"
+  data-bs-keyboard="false"
+  data-bs-backdrop="true"
+  dir="rtl"
+>
+  <div class="offcanvas-header crystal-sidebar-header justify-content-between">
+    <div class="brand-mini">
+      <div class="brand-mark">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+      <div>
+        <h6 class="offcanvas-title mb-0 text-white">كريستال</h6>
+        <small class="text-white">للأدوات المنزلية</small>
+      </div>
+    </div>
+<div>
+ <button
+      type="button"
+      class="sidebar-close"
+      data-bs-dismiss="offcanvas"
+      aria-label="إغلاق"
+    >
+      <i class="fa-solid fa-xmark text-white"></i>
+    </button>
+</div>
+   
+  </div>
+
+  <div class="offcanvas-body crystal-sidebar-body px-0">
+    <ul class="nav crystal-menu flex-column mb-0" id="menu">
+      @if(cashier()=="Manager"){
+  <li class="nav-item">
+        <a routerLink="home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="nav-link">
+          <i class="fa-solid fa-house"></i>
+          <span class="fs-5">الصفحة الرئيسية</span>
+        </a>
+      </li>
+      }
+    
+
+      <li class="menu-label">المبيعات</li>
+
+      <li class="nav-item">
+        <a routerLink="saleoperation" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-cart-plus"></i>
+          <span class="fs-5">عملية بيع</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a routerLink="saleList" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-file-invoice-dollar"></i>
+          <span class="fs-5">فواتير البيع</span>
+        </a>
+      </li> 
+      <li class="menu-label">المشتريات</li>
+       @if(cashier()=="Manager"){
+      <li class="nav-item">
+        <a routerLink="buyoperation" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-cart-arrow-down"></i>
+          <span class="fs-5">عملية شراء</span>
+        </a>
+      </li>
+
+      <li class="nav-item">
+        <a routerLink="buyList" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-file-invoice"></i>
+          <span class="fs-5">فواتير الشراء</span>
+        </a>
+      </li>
+    }
+
+      <li class="menu-label">الإدارة</li>
+
+      <li class="nav-item">
+        <a routerLink="customer" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-users"></i>
+          <span class="fs-5">العملاء</span>
+        </a>
+      </li>
+      @if(cashier()=="Manager"){
+      <li class="nav-item">
+        <a routerLink="supply" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-truck-field"></i>
+          <span class="fs-5">الموردون</span>
+        </a>
+      </li>
+      }
+
+      <li class="nav-item">
+        <a routerLink="product" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-box-open"></i>
+          <span class="fs-5">إدارة المخزون</span>
+        </a>
+      </li>
+       @if(cashier()=="Manager"){
+      <li class="nav-item">
+        <a routerLink="account" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-building-columns"></i>
+          <span class="fs-5">الحسابات والأرصدة</span>
+        </a>
+      </li>
+      
+      <li class="nav-item">
+        <a routerLink="expenses" routerLinkActive="active" class="nav-link">
+          <i class="fa-solid fa-receipt"></i>
+          <span class="fs-5">المصروفات والأرباح </span>
+        </a>
+      </li>
+    }
+      
+
+      <li class="nav-item dropdown">
+        <a
+          class="nav-link dropdown-toggle"
+          id="dropdown"
+          data-bs-toggle="dropdown"
+          aria-expanded="false"
+        >
+          <i class="fa-solid fa-gear"></i>
+          <span class="fs-5">الإعدادات</span>
+        </a>
+
+        <ul dir="rtl" class="dropdown-menu crystal-dropdown text-small shadow justify-content-between" aria-labelledby="dropdown" dir="ltl">
+          
+          <li>
+            @if(cashier()=="Manager"){
+            <a routerLink="employee" routerLinkActive="active" class="dropdown-item">إدارة المستخدمين</a>
+            }
+          </li>
+          
+          <li><hr class="dropdown-divider"></li>
+          <li (click)="logOut()">
+            <a href="#" class="dropdown-item text-danger">
+              <i class="fas fa-sign-out-alt ms-2"></i>
+              تسجيل الخروج
+            </a>
+          </li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</div>
+
+<!-- Top Navbar -->
+<nav class="navbar crystal-navbar">
+  <div class="container-fluid">
+    <a class="navbar-brand crystal-brand" routerLink="home">
+      <div class="brand-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <div class="brand-text">
+        <img src="crstal.png"class="crystal-logo">
+        <span class="text-white fs-4">للأدوات المنزلية</span>
+      </div>
+    </a>
+
+    <button
+      class="menu-button"
+      type="button"
+      data-bs-toggle="offcanvas"
+      data-bs-target="#offcanvas"
+      aria-controls="offcanvas"
+      aria-label="فتح القائمة"
+    >
+      <i class="fa-solid fa-bars text-dark"></i>
+    </button>
+  </div>
+</nav>

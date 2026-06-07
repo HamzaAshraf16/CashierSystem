@@ -1,0 +1,179 @@
+@if (data()) {
+  
+  <div class="custom-modal-backdrop" (click)="closeModal()">
+    <div class="custom-modal-card" (click)="$event.stopPropagation()">
+      
+      <div class="custom-modal-header">
+        <div class="d-flex align-items-center gap-2">
+          <span class="invoice-icon">🧾</span>
+          <h5 class="m-0 fw-bold">تفاصيل الفاتورة  #{{ data().id }}</h5>
+        </div>
+        <button class="custom-close-btn" (click)="closeModal()">&times;</button>
+      </div>
+
+      <div class="custom-modal-body slim-scroll">
+        
+        <div class="info-grid mb-3">
+          <div class="info-item">
+            <span class="label">التاريخ:</span>
+            <span class="value fs-small">{{ data().invoiceDate | date:'yyyy/MM/dd hh:mm a' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">العميل:</span>
+            <span class="value text-info fw-bold">{{ data().customerName ?? data().supplierName ??'غير موجود' }}</span>
+          </div>
+          <div class="info-item">
+            <span class="label">كاشير:</span>
+            <span class="value text-warning fw-bold">{{ data().cashierName ?? 'غير محدد' }}</span>
+          </div>
+          @if(data().isReturned){
+           <div class="info-item">
+            <span class="label">كاشير المرتجع:</span>
+            <span class="value text-warning fw-bold">{{ data().returnCashierName ?? 'غير محدد' }}</span>
+          </div>
+          }
+        
+          <div class="info-item">
+            <span class="label">طريقة الدفع:</span>
+            <span class="value badge fs-small" 
+                  [class.bg-success]="data().paymentMode === 'Cash'" 
+                  [class.bg-warning]="data().paymentMode === 'Partial'"
+                  [class.bg-primary]="data().paymentMode === 'Credit'">
+              {{ data().paymentMode === 'Partial' ? 'آجل' : data().paymentMode === 'Credit' ? 'تحويل' : 'نقدي' }}
+            </span>
+            @if (data().isReturned) {
+              <span class="badge bg-danger fs-small">مرتجع بالكامل</span>
+            }
+          </div>
+        </div>
+
+        <h6 class="section-title text-end mb-2">📦 المنتجات</h6>
+        <div class="table-responsive slim-scroll mb-3">
+          <div class="table-responsive rounded-3">
+  
+<div class="table-responsive" style="max-height: 320px; overflow-y: auto;" dir="rtl">
+  <table class="table table-dark table-sm table-hover align-middle text-center mb-0">
+    <thead class="sticky-top" style="background: #12151f;">
+      <tr class="text-uppercase" style="font-size: 11px; color: rgba(255,255,255,0.4);">
+        <th style="width: 72px">#</th>
+        <th class="text-end">المنتج</th>
+        <th style="width: 56px">الكمية</th>
+        <th style="width: 100px">سعر الوحدة</th>
+        <th style="width: 88px">الخصم</th>
+        <th style="width: 100px">الإجمالي</th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (item of data().items; track item.id) {
+        <tr [class.table-warning]="item.isReturned" [class.bg-opacity-10]="item.isReturned">
+
+          <td>
+            <span class="badge rounded-pill bg-info bg-opacity-10 text-info border border-info border-opacity-25"
+                  style="font-size: 11px;">
+              #{{ item.id }}
+            </span>
+          </td>
+
+          <td class="text-end">
+            <div class="fw-semibold text-white" style="font-size: 13px; line-height: 1.35;">
+              {{ item.productName }}
+            </div>
+            <div class="text-secondary" style="font-size: 11px;">
+              {{ item.unitName || 'قطعة' }}
+            </div>
+            @if (item.isReturned) {
+              <span class="badge bg-warning bg-opacity-10 text-warning border border-warning border-opacity-25 mt-1"
+                    style="font-size: 10px; font-weight: 400;">
+                مرتجع
+              </span>
+            }
+          </td>
+
+          <td>
+            <span class="d-inline-flex align-items-center justify-content-center rounded-circle
+                         bg-white bg-opacity-10 border border-secondary border-opacity-25 text-light fw-semibold"
+                  style="width: 28px; height: 28px; font-size: 12px;">
+              {{ item.quantity }}
+            </span>
+          </td>
+
+          <td>
+            <span class="text-light" style="font-size: 13px; font-weight: 500;">
+              {{ item.finalUnitPrice | currency:'EGP ':'symbol':'1.0-0' }}
+            </span>
+          </td>
+
+          <td>
+            @if (item.discountAmount > 0) {
+              <span class="badge bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25"
+                    style="font-size: 11px;">
+                -{{ item.discountPercentage }}%
+              </span>
+              <div class="text-danger" style="font-size: 11px; margin-top: 2px;">
+                {{ item.discountAmount | currency:'EGP ':'symbol':'1.0-0' }}
+              </div>
+            } @else {
+              <span class="text-secondary opacity-50">—</span>
+            }
+          </td>
+
+          <td>
+            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1"
+                  style="font-size: 13px; font-weight: 700;">
+              {{ item.totalPrice | currency:'EGP ':'symbol':'1.0-0' }}
+            </span>
+          </td>
+
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+</div>
+          
+        </div>
+
+        <div class="final-calculations-sheet mt-3">
+          <div class="calc-row text-white fs-small">
+            <span>إجمالي المنتجات</span>
+            <span>{{ (data().netTotal + (data().invoiceDiscount || 0) - (data().extraExpenses || 0)) | currency:'EGP ':'symbol':'1.0-0' }}</span>
+          </div>
+
+          
+            <div class="calc-row text-danger">
+              <span>خصم إضافي على الفاتورة (Discount)</span>
+              <span>-{{ data().invoiceDiscount | currency:'EGP ':'symbol':'1.0-0' }}</span>
+            </div>
+          
+
+          
+            <div class="calc-row text-warning">
+              <span>مصاريف إضافية</span>
+              <span>+{{ data().extraExpenses | currency:'EGP ':'symbol':'1.0-0' }}</span>
+            </div>
+          
+
+          <hr class="border-secondary opacity-25 my-1">
+
+          <div class="calc-row text-info total-final-row">
+            <span class="fw-bold fs-5">صافي التكلفة (Net Total)</span>
+            <span class="fw-bold fs-5">{{ data().netTotal | currency:'EGP ':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="cash-summary-grid mt-3">
+          <div class="summary-card paid">
+            <span class="label">المدفوع كاش</span>
+            <span class="value">{{ data().isReturned ? 0 : (data().netTotal - data().remainingAmount) | currency:'EGP ':'symbol':'1.0-0' }}</span>
+          </div>
+          <div class="summary-card remaining">
+            <span class="label text-danger">المتبقي (آجل)</span>
+            <span class="value text-danger">{{ data().isReturned ? 0 : data().remainingAmount | currency:'EGP ':'symbol':'1.0-0' }}</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}

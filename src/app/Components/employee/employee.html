@@ -1,0 +1,327 @@
+<div class="workspace pb-0" dir="rtl">
+
+  <!-- Toast -->
+  @if (toast()) {
+    <div class="premium-toast" [ngClass]="toast()?.type">
+      <div class="toast-body">
+        <span class="toast-indicator"></span>
+        <p class="toast-text">{{ toast()?.message }}</p>
+      </div>
+    </div>
+  }
+
+  <!-- Header -->
+  <header class="ws-header">
+    <div>
+      <span class="ws-tag">إدارة الكوادر</span>
+      <h1 class="ws-title">التحكم بموظفي الكاشير</h1>
+      <p class="ws-sub">صلاحيات المدير العام لإدارة الموظفين ومتابعة الحسابات.</p>
+    </div>
+    <button class="btn-add" (click)="openCreateModal()">
+      <i class="ti ti-plus" aria-hidden="true"></i>
+      إضافة كاشير
+    </button>
+  </header>
+
+
+
+  <!-- Search -->
+  <div class="action-bar-grid">
+    <div class="search-wrap">
+      <i class="ti ti-search search-icon" aria-hidden="true"></i>
+      <input
+        type="text"
+        [value]="searchQuery()"
+        (input)="onSearch($event)"
+        placeholder="ابحث باسم الكاشير، رقم الهاتف، أو اسم المستخدم..."
+        class="search-field"
+      />
+    </div>
+  </div>
+
+  <!-- Table -->
+  <main class="data-viewport">
+    <div class="table-scroller">
+      <table class="emp-table" dir="rtl">
+        <thead>
+          <tr>
+            <th>الاسم الكامل</th>
+            <th>هوية الدخول</th>
+            <th>رقم الاتصال</th>
+            <th>العنوان</th>
+            <th>الحالة</th>
+            <th style="text-align:left;width:60px;">إجراء</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (cashier of filteredCashiers(); track cashier.chashierId) {
+            <tr class="emp-row">
+              <td class="cell-primary">{{ cashier.name }}</td>
+              <td class="cell-code"><code>{{ cashier.username }}</code></td>
+              <td class="cell-mono" dir="ltr">{{ cashier.phoneNumber }}</td>
+              <td class="cell-text">{{ cashier.address }}</td>
+              @if(cashier.isActive){
+                <td class="text-success">نشط</td>
+              }@else{
+                <td class="text-danger">غير نشط</td>
+              }
+              
+              <td class="cell-actions">
+   
+                <div class="dropdown">
+                      <button class="btn btn-light" data-bs-toggle="dropdown" type="button">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                      </button>
+                      <ul class="dropdown-menu">
+                    <li style="cursor: pointer;">
+                      <a class="dropdown-item text-end"  (click)="openEditModal(cashier)"> 
+                      تعديل
+                      </a>
+                      </li> 
+                        <li style="cursor: pointer;">
+                      <a class="dropdown-item text-end text-warning"  (click)="openPasswordModal(cashier)"> 
+                        تحديث كلمة السر
+                      </a>
+                      </li> 
+                  
+                       <li style="cursor: pointer;"><a class="dropdown-item text-end text-danger"  (click)="openDeleteModal(cashier)">حذف</a></li>
+                      </ul>
+                    </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="5" class="table-empty-state">
+                <i class="ti ti-users-off empty-icon" aria-hidden="true"></i>
+                <p>لم يتم العثور على أي نتائج مطابقة.</p>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </main>
+
+  <!-- Edit Modal -->
+  @if (activeModal() === 'edit') {
+    <div class="ux-backdrop" (click)="closeModal()">
+      <div class="ux-modal-surface" (click)="$event.stopPropagation()">
+        <div class="ux-modal-header">
+          <div class="ux-header-text">
+            <h2>تحديث البيانات المعتمدة</h2>
+            <p>تعديل معلومات الكاشير {{ selectedCashier()?.name }}</p>
+          </div>
+          <button class="ux-close-btn" (click)="closeModal()" aria-label="إغلاق">✕</button>
+        </div>
+        <form [formGroup]="editForm" (ngSubmit)="submitEdit()" class="ux-modal-body">
+          <div class="ux-form-group">
+            <label class="ux-label">الاسم الكامل الرسمي</label>
+            <input type="text" formControlName="name" class="ux-input"
+                   placeholder="اسم الموظف مطابقاً لبطاقة الهوية"
+                   [class.ux-input-invalid]="editForm.get('name')?.touched && editForm.get('name')?.invalid">
+            @if (editForm.get('name')?.touched && editForm.get('name')?.invalid) {
+              <p class="field-feedback-error">الاسم مطلوب.</p>
+            }
+          </div>
+          <div class="ux-form-group">
+            <label class="ux-label">رقم الهاتف المحمول</label>
+            <input type="text" formControlName="phoneNumber" class="ux-input ux-input-mono" dir="ltr"
+                   placeholder="01XXXXXXXXX"
+                   [class.ux-input-invalid]="editForm.get('phoneNumber')?.touched && editForm.get('phoneNumber')?.invalid">
+            @if (editForm.get('phoneNumber')?.touched && editForm.get('phoneNumber')?.invalid) {
+              <p class="field-feedback-error">رقم الهاتف مطلوب.</p>
+            }
+          </div>
+          <div class="ux-form-group">
+            <label class="ux-label"> العنوان الحالي</label>
+            <input type="text" formControlName="address" class="ux-input"
+                   placeholder="المحافظة، المركز، الشارع"
+                   [class.ux-input-invalid]="editForm.get('address')?.touched && editForm.get('address')?.invalid">
+            @if (editForm.get('address')?.touched && editForm.get('address')?.invalid) {
+              <p class="field-feedback-error">العنوان مطلوب.</p>
+            }
+          </div>
+          <div class="ux-form-group">
+  <label class="ux-label">حالة صلاحية الحساب</label>
+  <div class="form-check form-switch text-end d-flex align-items-center gap-2" dir="rtl">
+    <input class="form-check-input" type="checkbox" role="switch" id="cashierStatusSwitch" formControlName="isActive" style="cursor: pointer; width: 2.5em; height: 1.25em;">
+    <label class="form-check-label" for="cashierStatusSwitch" style="cursor: pointer; font-weight: 500;">
+      @if (editForm.get('isActive')?.value) {
+        <span class="text-success me-5">الحساب نشط (مسموح له بالدخول والبيع)</span>
+      } @else {
+        <span class="text-danger me-5">الحساب موقوف (ممنوع من دخول النظام)</span>
+      }
+    </label>
+  </div>
+</div>
+          <div class="info-banner">
+            <span class="banner-dot"></span>
+            <p class="banner-txt">تحديث هذه البيانات يقوم بتغييرها فوراً في الفواتير والتقارير المالية.</p>
+          </div>
+          <div class="ux-modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeModal()">إلغاء</button>
+            <button type="submit" class="btn-submit" [disabled]="editForm.invalid || isLoading()">
+              {{ isLoading() ? 'جاري الحفظ...' : 'تأكيد وحفظ البيانات' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Password Modal -->
+  @if (activeModal() === 'password') {
+    <div class="ux-backdrop" (click)="closeModal()">
+      <div class="ux-modal-surface" (click)="$event.stopPropagation()">
+        <div class="ux-modal-header">
+          <div class="ux-header-text">
+            <h2>تعديل معايير الأمان</h2>
+            <p>تغيير كلمة المرور لحساب: <strong>{{ selectedCashier()?.name }}</strong></p>
+          </div>
+          <button class="ux-close-btn" (click)="closeModal()" aria-label="إغلاق">✕</button>
+        </div>
+        <form [formGroup]="passwordForm" (ngSubmit)="submitPassword()" class="ux-modal-body">
+          <div class="ux-form-group">
+            <label class="ux-label">كلمة المرور الجديدة</label>
+            <input type="password" formControlName="newPassword" class="ux-input ux-input-mono"
+                   placeholder="••••••••"
+                   [class.ux-input-invalid]="passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.invalid">
+            @if (passwordForm.get('newPassword')?.touched && passwordForm.get('newPassword')?.hasError('minlength')) {
+              <p class="field-feedback-error">كلمة المرور 6 أحرف على الأقل.</p>
+            }
+          </div>
+          <div class="ux-form-group">
+            <label class="ux-label">تأكيد كلمة المرور</label>
+            <input type="password" formControlName="confirmPassword" class="ux-input ux-input-mono"
+                   placeholder="••••••••"
+                   [class.ux-input-invalid]="passwordForm.get('confirmPassword')?.touched && passwordForm.get('confirmPassword')?.hasError('mismatch')">
+            @if (passwordForm.get('confirmPassword')?.touched && passwordForm.get('confirmPassword')?.hasError('mismatch')) {
+              <p class="field-feedback-error">كلمة المرور غير متطابقة.</p>
+            }
+          </div>
+          <div class="danger-banner">
+            <span class="banner-dot-danger"></span>
+            <p class="banner-txt-danger">إجراء أمني: سيتم مطالبة الكاشير بتسجيل الدخول مجدداً فور الحفظ.</p>
+          </div>
+          <div class="ux-modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeModal()">تراجع</button>
+            <button type="submit" class="btn-outline" [disabled]="passwordForm.invalid || isLoading()">
+              {{ isLoading() ? 'جاري التحديث...' : 'تغيير كلمة المرور' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+  <!-- Create Modal -->
+  @if (activeModal() === 'create') {
+    <div class="ux-backdrop" (click)="closeModal()">
+      <div class="ux-modal-surface" (click)="$event.stopPropagation()">
+        <div class="ux-modal-header">
+          <div class="ux-header-text">
+            <h2>إنشاء حساب كاشير جديد</h2>
+            <p>تثبيت البيانات الشخصية وتعيين صلاحيات الدخول الفورية.</p>
+          </div>
+          <button class="ux-close-btn" (click)="closeModal()" aria-label="إغلاق">✕</button>
+        </div>
+        <form [formGroup]="createForm" (ngSubmit)="submitCreate()" class="ux-modal-body">
+          <div class="ux-form-grid">
+            <div class="ux-form-group">
+              <label class="ux-label">الاسم الكامل</label>
+              <input type="text" formControlName="name" class="ux-input" placeholder="اسم الموظف ثلاثياً"
+                     [class.ux-input-invalid]="createForm.get('name')?.touched && createForm.get('name')?.invalid">
+            </div>
+            <div class="ux-form-group">
+              <label class="ux-label">اسم المستخدم</label>
+              <input type="text" formControlName="username" class="ux-input ux-input-mono" dir="ltr"
+                     placeholder="ahmed.rafat"
+                     [class.ux-input-invalid]="createForm.get('username')?.touched && createForm.get('username')?.invalid">
+            </div>
+          </div>
+          <div class="ux-form-grid">
+            <div class="ux-form-group">
+              <label class="ux-label">كلمة المرور</label>
+              <input type="password" formControlName="password" class="ux-input ux-input-mono"
+                     placeholder="••••••••"
+                     [class.ux-input-invalid]="createForm.get('password')?.touched && createForm.get('password')?.invalid">
+            </div>
+            <div class="ux-form-group">
+              <label class="ux-label">تأكيد كلمة المرور</label>
+              <input type="password" formControlName="confirmPassword" class="ux-input ux-input-mono"
+                     placeholder="••••••••"
+                     [class.ux-input-invalid]="createForm.get('confirmPassword')?.touched && createForm.hasError('mismatch')">
+              @if (createForm.get('confirmPassword')?.touched && createForm.hasError('mismatch')) {
+                <p class="field-feedback-error">كلمتا المرور غير متطابقتين.</p>
+              }
+            </div>
+          </div>
+          <div class="ux-form-grid">
+            <div class="ux-form-group">
+              <label class="ux-label">العمر</label>
+              <input type="number" formControlName="age" class="ux-input" placeholder="25" min="18" max="65"
+                     [class.ux-input-invalid]="createForm.get('age')?.touched && createForm.get('age')?.invalid">
+            </div>
+            <div class="ux-form-group">
+              <label class="ux-label">رقم الهاتف</label>
+              <input type="text" formControlName="phoneNumber" class="ux-input ux-input-mono" dir="ltr"
+                     placeholder="+201XXXXXXXXX"
+                     [class.ux-input-invalid]="createForm.get('phoneNumber')?.touched && createForm.get('phoneNumber')?.invalid">
+            </div>
+          </div>
+          <div class="ux-form-group">
+            <label class="ux-label">العنوان الحالي</label>
+            <input type="text" formControlName="address" class="ux-input"
+                   placeholder="المحافظة، المركز، الشارع"
+                   [class.ux-input-invalid]="createForm.get('address')?.touched && createForm.get('address')?.invalid">
+          </div>
+          <div class="info-banner">
+            <span class="banner-dot"></span>
+            <p class="banner-txt">تأكد من صحة رقم الهاتف وبيانات الدخول قبل الحفظ.</p>
+          </div>
+          <div class="ux-modal-footer">
+            <button type="button" class="btn-cancel" (click)="closeModal()">إلغاء</button>
+            <button type="submit" class="btn-submit" [disabled]="createForm.invalid || isLoading()">
+              {{ isLoading() ? 'جاري القيد...' : 'تأكيد وإدراج الموظف' }}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  }
+
+   @if (activeModal() === 'delete') {
+    <div class="ux-backdrop" (click)="closeModal()">
+      <div class="ux-modal-surface delete-surface" (click)="$event.stopPropagation()">
+        <div class="ux-modal-header">
+          <div class="ux-header-text">
+            <h2>تأكيد حذف الحساب</h2>
+            <p>هذا الإجراء نهائي ولا يمكن التراجع عنه.</p>
+          </div>
+          <button class="ux-close-btn" (click)="closeModal()" aria-label="إغلاق">✕</button>
+        </div>
+        <div class="ux-modal-body">
+          <div class="delete-icon-wrap">
+            <i class="ti ti-trash delete-icon" aria-hidden="true"></i>
+          </div>
+          <p class="delete-msg">
+            هل أنت متأكد من حذف حساب
+            <strong>{{ selectedCashier()?.name }}</strong>؟
+            سيتم إزالة جميع بيانات الموظف من النظام نهائياً.
+          </p>
+          <div class="danger-banner" style="margin-top:1rem">
+            <span class="banner-dot-danger"></span>
+            <p class="banner-txt-danger">لا يمكن استعادة البيانات بعد الحذف. تأكد من صحة قرارك قبل المتابعة.</p>
+          </div>
+        </div>
+        <div class="ux-modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeModal()">إلغاء، تراجع</button>
+          <button type="button" class="btn-danger" (click)="confirmDelete()" [disabled]="isLoading()">
+            {{ isLoading() ? 'جاري الحذف...' : 'نعم، احذف الحساب' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  } 
+
+</div>

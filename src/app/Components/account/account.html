@@ -1,0 +1,323 @@
+@if(cashier()=="Manager"){
+  <div class="accounts-page" dir="rtl">
+  <section class="accounts-hero">
+    <div class="hero-content">
+      <div class="diamond-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <div>
+        <p>كريستال للأدوات المنزلية</p>
+        <h1>الحسابات والأرصدة</h1>
+        <span>إدارة الخزائن، المحافظ، الحسابات البنكية، ومتابعة الأرصدة الحالية</span>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button class="ghost-btn" (click)="exportToExcel()">
+        <i class="fa-solid fa-file-export text-success"></i>
+        تصدير
+      </button>
+
+      <button class="main-btn" (click)="openAccountModal(null)">
+        <i class="fa-solid fa-plus"></i>
+        حساب جديد
+      </button>
+    </div>
+  </section>
+
+  <section class="balance-summary">
+    <article class="summary-main">
+      <span>إجمالي الرصيد الحالي</span>
+      <strong>{{totalMoney() | currency:' EGP ' : 'symbol':'1.0-0'}}</strong>
+      <small>إجمالي أرصدة الحسابات النشطة</small>
+    </article>
+    <article>
+      <i class="fa-solid fa-circle-check"></i>
+      <span>حسابات نشطة</span>
+      <strong>{{totalAccountActive()}}</strong>
+    </article>
+    <article>
+      <i class="fa-solid fa-circle-check"></i>
+      <span>حسابات غير نشطة</span>
+      <strong>{{totalAccountnotActive()}}</strong>
+    </article>
+  </section>
+
+  <section class="account-tools">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" placeholder="ابحث باسم الحساب، الرقم ..." 
+      [ngModel]="searchQuery()" (ngModelChange)="searchQuery.set($event)"/>
+    </div>
+
+    <div class="tools-actions">
+      <select [ngModel]="selectedtypes()" (ngModelChange)="selectedtypes.set($event)">
+        <option value="">كل الأنواع</option>
+         @for (type of types(); track type) {
+            @if(type=='Cash'){
+            <option [value]="type">كاش</option>
+            }@else if(type=='Wallet'){
+               <option [value]="type">محفظة</option>
+            }@else{
+               <option [value]="type">بنك</option>
+            }
+        }
+      </select>
+
+      <select [ngModel]="selectedStatus()" (ngModelChange)="selectedStatus.set($event)">
+        <option  value="">كل الحالات</option>
+        <option value="active">نشط</option>
+        <option value="notactive">غير نشط</option>
+      </select>
+    </div>
+  </section>
+
+  <section class="accounts-layout">
+    <aside class="insight-card">
+      <div class="insight-head">
+        <h2>توزيع الأرصدة</h2>
+        <span>حسب نوع الحساب</span>
+      </div>
+
+      <div class="stock-meter" [style.--percent]="availablePercentage()">
+        <div class="meter-ring">
+           <strong>{{ availablePercentage() }}%</strong>
+          <span>متاح</span>
+        </div>
+      </div>
+
+      <div class="insight-list">
+         @for (type of types(); track type) {
+            @if(type=='Cash'){
+            <div>
+                 <span>كاش</span>
+                <strong>{{totalMonyCash() | currency:' EGP ' : 'symbol':'1.0-0'}}</strong>
+            </div>
+            }@else if(type=='Wallet'){
+                <div>
+                     <span>محفظة</span>
+                     <strong>{{totalMonyWallet()| currency:' EGP ' : 'symbol':'1.0-0'}}</strong>
+                </div>       
+            }@else{
+            <div>
+                <span>بنك</span>
+                <strong>{{totalMonyBank()| currency:' EGP ' : 'symbol':'1.0-0'}}</strong>
+            </div>            
+        }
+        }
+      </div>
+    </aside>
+
+    <main class="accounts-section">
+      <div class="section-head">
+        <div>
+          <h2>قائمة الحسابات</h2>
+          <p>عرض وإدارة الحسابات المالية المتاحة داخل النظام</p>
+        </div>
+
+        <button class="refresh-btn" (click)="loadAccounts()">
+          <i class="fa-solid fa-rotate-right"></i>
+        </button>
+      </div>
+
+      <div class="accounts-grid">
+        @for (account of filteredAccount()| paginate: { itemsPerPage: 4, currentPage: currentPage }; track account.id) {
+          <article class="account-card" [class.inactive]="!account.isActive">
+            <div class="account-top">
+              <div class="account-icon"
+                   [class.wallet]="account.type === 'Wallet'"
+                   [class.cash]="account.type === 'Cash'"
+                   [class.bank]="account.type === 'Bank'">
+                @if (account.type === 'Wallet') {
+                  <i class="fa-solid fa-wallet"></i>
+                } @else if (account.type === 'Cash') {
+                  <i class="fa-solid fa-money-bill-wave"></i>
+                } @else {
+                  <i class="fa-solid fa-building-columns"></i>
+                }
+              </div>
+
+              @if (account.isActive) {
+                <span class="status active">نشط</span>
+              } @else {
+                <span class="status disabled">غير نشط</span>
+              }
+            </div>
+
+            <div class="account-info">
+              <h3>{{ account.name }}</h3>
+              <p>
+                {{ account.type === 'Wallet' ? 'محفظة' : account.type === 'Cash' ? 'خزينة نقدية' : 'حساب بنكي' }}
+              </p>
+            </div>
+
+            <div class="balance-box">
+              <span>الرصيد الحالي</span>
+              <strong [class.negative]="account.currentBalance < 0">
+                {{ account.currentBalance | currency:' EGP ':'symbol':'1.0-0' }}
+              </strong>
+            </div>
+
+            <div class="account-details">
+              <div>
+                <span>رقم الحساب</span>
+                <strong>{{ (account.accountNumber === 'null' || !account.accountNumber) ? 'غير محدد' : account.accountNumber }}</strong>
+              </div>
+
+              <div>
+                <span>تاريخ الإنشاء</span>
+                <strong>{{ account.createdAt | date:'yyyy/MM/dd' }}</strong>
+              </div>
+            </div>
+
+            <div class="card-actions d-flex justify-content-between align-items-center mt-3 pt-2 border-top gap-5">
+              <div class="d-flex gap-2">
+                  <button class="btn btn-outline-success" title="إيداع يدوي" 
+                        [disabled]="!account.isActive" (click)="openTransactionModal(account, 'Deposit')">
+                  إيداع
+                </button>
+                <button class="btn btn-outline-danger" title="سحب يدوي" 
+                        [disabled]="!account.isActive" (click)="openTransactionModal(account, 'Withdrawal')">
+                   سحب
+                </button>
+              
+              </div>
+             
+
+              <div class="main-actions">
+                <button title="عرض حركة الحساب" class="btn-insight" (click)="openStatementModal(account)">
+                        <i class="fa-solid fa-arrow-right-arrow-left text-primary"></i>    
+                </button>
+                <button title="تعديل الحساب الأساسي" class="btn-edit" (click)="openAccountModal(account)">
+                  <i class="fa-solid fa-pen text-warning"></i>
+                </button>
+              </div>
+            </div>
+          </article>
+        } @empty {
+          <div class="text-danger fs-4 w-100 text-center my-4">لا توجد حسابات مطابقة للبحث</div>     
+        }
+      </div>
+
+      <div class="mt-4 pagination-container text-center">
+        <pagination-controls
+          (pageChange)="currentPage = $event"
+          previousLabel="السابق"
+          nextLabel="التالي">
+        </pagination-controls>
+      </div>
+
+      <app-account-modal 
+        [(isOpen)]="isModalOpen" 
+        [isEditMode]="isEditMode()" 
+        [accountData]="selectedAccount()"
+        (save)="onAccountSaved($event)" />
+
+      @if (isTxModalOpen) {
+        <div class="custom-modal-overlay" dir="rtl">
+          <div class="custom-modal-card">
+            <div class="modal-head">
+              <h3>
+                <i [class]="txDirection === 'Deposit' ? 'fa-solid fa-circle-arrow-down text-success' : 'fa-solid fa-circle-arrow-up text-danger'"></i>
+                {{ txDirection === 'Deposit' ? 'إيداع نقدي يدوي' : 'سحب نقدي يدوي' }}
+              </h3>
+              <button class="close-btn" (click)="isTxModalOpen = false">&times;</button>
+            </div>
+            <div class="modal-body">
+              <p class="text-muted">الحساب المستهدف: <strong>{{ selectedAccountForTx?.name }}</strong></p>
+              
+              <div class="form-group mb-3">
+                <label class="form-label">المبلغ المستهدف (ج.م)</label>
+                <input type="number" class="form-control" [(ngModel)]="txAmount" placeholder="0.00" min="1">
+              </div>
+
+              <div class="form-group mb-3">
+                <label class="form-label">ملاحظات الحركة والسبب</label>
+                <textarea class="form-control" [(ngModel)]="txNotes" rows="3" placeholder="اكتب سبب السحب أو الإيداع (مثال: مصاريف نثرية، كهرباء...)"></textarea>
+              </div>
+            </div>
+            <div class="modal-foot d-flex justify-content-end gap-2">
+              <button class="btn btn-secondary" (click)="isTxModalOpen = false">إلغاء</button>
+              <button class="btn" [class]="txDirection === 'Deposit' ? 'btn-success' : 'btn-danger'" (click)="submitManualTransaction()">
+                تأكيد الحركة الحسابية
+              </button>
+            </div>
+          </div>
+        </div>
+      }
+
+      @if (isStatementModalOpen()) {
+        <div class="custom-modal-overlay statement-overlay" dir="rtl">
+          <div class="custom-modal-card wide-card">
+            <div class="modal-head">
+              <div>
+                <h3><i class="fa-solid fa-list-check text-primary"></i> كشف حساب وحركات: {{ selectedAccountForStatement?.name }}</h3>
+                <span class="text-muted fs-6">الرصيد الدفتري الحالي بالفروع: <strong>{{ selectedAccountForStatement?.currentBalance | currency:' EGP ' }}</strong></span>
+              </div>
+              <button class="close-btn" (click)="isStatementModalOpen.set(false)">&times;</button>
+            </div>
+            <div class="modal-body">
+              <div class="table-responsive" style="max-height: 450px; overflow-y: auto;">
+                <table class="table table-striped table-hover align-middle text-center">
+                  <thead class="table-dark sticky-top">
+                    <tr>
+                      <th>التاريخ والوقت</th>
+                      <th>نوع الحركة</th>
+                      <th>المصدر المستندي</th>
+                      <th>المبلغ المعالج</th>
+                      <th>الرصيد بعد الحركة</th>
+                      <th>البيان والملاحظات</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (tx of accountTransactions; track tx.accountTransactionId) {
+                      <tr>
+                        <td>{{ tx.transactionDate | date:'yyyy/MM/dd - hh:mm a' }}</td>
+                        <td>
+                          <span class="badge" [class]="tx.direction === 'Deposit' ? 'bg-success' : 'bg-danger'">
+                            {{ tx.direction === 'Deposit' ? 'إيداع (+)' : 'سحب (-)' }}
+                          </span>
+                        </td>
+                        <td>
+                          <span class="badge bg-secondary">
+                           <span class="badge bg-secondary">
+                            {{ 
+                              tx.source === 'salePayment' ? 'فاتورة مبيعات' : 
+                              tx.source === 'partialSalePayment' ? 'مقدم مبيعات' :
+                              tx.source === 'ManualAdjustment' ? 'تسوية يدوية' : 
+                              tx.source === 'CreditPayment' ? 'سداد بنكي / إلكتروني' : 
+                              tx.source === 'CreditCollection' ? 'تحصيل بنكي / إلكتروني' : tx.source 
+                            }}
+                          </span>
+                          </span>
+                          @if (tx.referenceId) {
+                            <small class="d-block text-primary">#{{ tx.referenceId }}</small>
+                          }
+                        </td>
+                        <td class="fw-bold" [class.text-success]="tx.direction === 'Deposit'" [class.text-danger]="tx.direction === 'Withdrawal'">
+                          {{ tx.amount | currency:' EGP ':'symbol':'1.0-0' }}
+                        </td>
+                        <td class="fw-bold text-dark">{{ tx.balanceAfter | currency:' EGP ':'symbol':'1.0-0' }}</td>
+                        <td class="text-end text-wrap" style="max-width: 250px;"><small>{{ tx.notes || '---' }}</small></td>
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td colspan="6" class="text-muted p-4 fs-5">لا توجد حركات مالية مسجلة على هذا الحساب بعد.</td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            </div>
+            <div class="modal-foot">
+              <button class="btn btn-primary" (click)="isStatementModalOpen.set(false) ">إغلاق كشف الحساب</button>
+            </div>
+          </div>
+        </div>
+      }
+
+    </main>
+  </section>
+</div>
+}

@@ -1,0 +1,494 @@
+<div class="crystal-layout" dir="rtl">
+<header class="hero-header">
+    <div class="hero-brand-block">
+      <div class="logo-box">
+        <span class="diamond-icon"><i class="fa-solid fa-gem text-white"></i></span>
+      </div>
+      <div class="title-sub-block">
+        <h1 class="page-title mb-0">إدارة العملاء والمعاملات الآجلة</h1>
+      </div>
+    </div>
+    
+    <div class="tabs-navigator">
+      <button 
+        class="nav-tab-btn" 
+        [class.active]="activeTab() === 'customers'" 
+        (click)="switchTab('customers')">
+        <span class="btn-icon"><i class="fa-solid fa-user-group"></i></span> قائمة العملاء الحالية
+      </button>
+      <button 
+        class="nav-tab-btn" 
+        [class.active]="activeTab() === 'history'" 
+        (click)="switchTab('history')">
+        <span class="btn-icon">📜</span> سجل التحصيلات الشامل
+      </button>
+    </div>
+  </header>
+
+  <section class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-icon-wrapper info"><i class="fa-solid fa-user-group"></i></div>
+      <div class="stat-info">
+        <span class="stat-label">إجمالي العملاء المسجلين</span>
+        <strong class="stat-value">{{ stats().totalCustomers }}</strong>
+      </div>
+    </div>
+    
+    <div class="stat-card">
+      <div class="stat-icon-wrapper success"><i class="fa-solid fa-bolt text-warning"></i></div>
+      <div class="stat-info">
+        <span class="stat-label">الحسابات النشطة الآن</span>
+        <strong class="stat-value text-success">{{ stats().activeCustomers }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon-wrapper danger"><i class="fa-solid fa-chart-line"></i></div>
+      <div class="stat-info">
+        <span class="stat-label">إجمالي المديونية المعلقة</span>
+        <strong class="stat-value text-danger">{{ stats().totalOutstanding | currency:'EGP ':'symbol':'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon-wrapper warning"><i class="fa-solid fa-money-bill-wave"></i></div>
+      <div class="stat-info">
+        <span class="stat-label">المحصل اليومي الصافي</span>
+        <strong class="stat-value text-warning">{{ stats().totalCollectedToday | currency:'EGP ':'symbol':'1.2-2' }}</strong>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon-wrapper primary">🌟</div>
+      <div class="stat-info">
+        <span class="stat-label">مقبوضات الشهر الحالي</span>
+        <strong class="stat-value text-info">{{ stats().totalCollectedThisMonth | currency:'EGP ':'symbol':'1.2-2' }}</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="main-workspace">
+    
+    @if (activeTab() === 'customers') {
+      <div class="view-panel animated-fade">
+        
+        <div class="control-filter-bar">
+          <div class="search-box-wrapper">
+            <span class="search-lens">🔍</span>
+            <input 
+              type="text" 
+              class="form-input-field" 
+              placeholder="البحث الذكي عن عميل بالاسم الكامل، رقم الهاتف، أو العنوان السكني..."
+              [value]="customerSearchQuery()"
+              (input)="onCustomerSearch($event)">
+          </div>
+          
+          <div class="filter-dropdown-wrapper">
+            <span class="filter-label">حالة الحساب المالي:</span>
+            <select class="form-select-field" (change)="onCustomerFilterChange($event)">
+              <option value="all">كل العملاء بدون استثناء</option>
+              <option value="active">العملاء النشطون فقط</option>
+              <option value="inactive">العملاء المجمدون (غير نشط)</option>
+              <option value="withDebt">عملاء مدينون (عليهم مستحقات مالية)</option>
+              <option value="noDebt">حسابات مصفرة (رصيد صفر)</option>
+            </select>
+          </div>
+          <div>
+            <button class="btn btn-outline-primary" 
+             
+             (click)="openCustomerModal()">إضافة عميل للتواصل +</button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="enterprise-table">
+            <thead>
+              <tr>
+                <th>اسم العميل</th>
+                <th>رقم الهاتف </th>
+                <th>العنوان</th>
+                <th style="text-align: left;">المديونية الحالية</th>
+                <th style="text-align: center;">حالة السجل</th>
+                <th style="text-align: center; width: 340px;">إجراءات الصندوق والتقارير</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (customer of filteredCustomers(); track customer.customerId) {
+                <tr [class.has-debt-row]="customer.totalDebt > 0">
+                  <td class="bold-text-cell">{{ customer.name }}</td>
+                  <td class="mono-text">{{ customer.phoneNumber || 'غير متوفر' }}</td>
+                  <td class="dimmed-text">{{ customer.address || 'غير موجود' }}</td>
+                  <td class="numeric-cell font-large" [class.danger-text]="customer.totalDebt > 0" [class.success-text]="customer.totalDebt === 0">
+                    {{ customer.totalDebt | currency:'':'':'1.2-2' }} ج.م
+                  </td>
+                  <td style="text-align: center;">
+                    <span class="status-badge" [class.active]="customer.isActive" >
+                      {{ customer.isActive ? 'نشط بالنظام' : 'موقف مؤقتاً' }}
+                    </span>
+                  </td>
+                  <td class="actions-cell ps-0">
+                    <button class="btn-action secondary" (click)="openStatement(customer)">
+                      📊 كشف حساب
+                    </button>
+                    <button 
+                      class="btn-action success" 
+                      [disabled]="customer.totalDebt <= 0 || !customer.isActive" 
+                      (click)="openCollection(customer)">
+                      💵 تحصيل نقدي سريع
+                    </button>
+                    <div class="dropdown">
+                      <button class="btn btn-light" data-bs-toggle="dropdown" type="button">
+                        <i class="fa-solid fa-ellipsis-vertical"></i>
+                      </button>
+                      <ul class="dropdown-menu">
+                    <li style="cursor: pointer;">
+                      <a class="dropdown-item text-end"  (click)="openCustomerModal(customer)"> 
+                      تعديل
+                      </a>
+                      </li> 
+                       <li style="cursor: pointer;"><a class="dropdown-item text-end text-danger" (click)="deleteCustomer(customer)">حذف</a></li>
+                      </ul>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="6" class="empty-state-cell">
+                    <div class="empty-state-visual">⚠️</div>
+                    <p class="empty-state-text">لم يتم العثور على أي عملاء يتطابقون مع خيارات البحث والتصفية المحددة حالياً.</p>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+
+    @if (activeTab() === 'history') {
+      <div class="view-panel animated-fade">
+        
+        <div class="advanced-filter-block">
+          <div class="filter-row">
+            <div class="input-container flex-grow-2">
+              <label class="field-caption">بحث في السجل التاريخي</label>
+              <input 
+                type="text" 
+                class="form-input-field" 
+                placeholder="البحث برقم الفاتورة، اسم العميل، الملاحظات..."
+                [value]="historySearchQuery()"
+                (input)="onHistorySearch($event)">
+            </div>
+            
+            <div class="input-container">
+              <label class="field-caption">خزينة الإيداع المستهدفة</label>
+              <select class="form-select-field" (change)="onHistoryAccountChange($event)">
+                <option value="all">كل الحسابات والخزائن</option>
+                 @for (acc of account(); track acc.id) {
+                <option [value]="acc.name">
+                    {{ acc.name }}
+                 </option>
+                }
+              </select>
+            </div>
+
+            <div class="input-container">
+              <label class="field-caption">من تاريخ الحركة</label>
+              <input type="date" class="form-input-field" (change)="onStartDateChange($event)">
+            </div>
+
+            <div class="input-container">
+              <label class="field-caption">إلى تاريخ الحركة</label>
+              <input type="date" class="form-input-field" (change)="onEndDateChange($event)">
+            </div>
+          </div>
+
+          <div class="totals-summary-strip">
+            <span>مجموع المبالغ المحصلة المفلترة بالجدول أدناه:</span>
+            <strong>{{ totalFilteredCollectionsAmount() | currency:'EGP ':'symbol':'1.2-2' }}</strong>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table class="enterprise-table variant-history">
+            <thead>
+              <tr>
+                <th style="width: 110px;">رقم الإيصال</th>
+                <th>اسم العميل الثلاثي</th>
+                <th style="text-align: left;">القيمة المستلمة</th>
+                <th>قناة الإيداع (الخزنة)</th>
+                <th>تاريخ وساعة التوريد بالكامل</th>
+                <th>رقم فاتورة البيع المربوطة</th>
+                <th style="max-width: 300px;">الملاحظات والبيان المحاسبي</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of filteredCollections(); track item.id) {
+                <tr>
+                  <td class="id-cell font-mono">#{{ item.id }}</td>
+                  <td class="bold-text-cell">{{ item.customerName }}</td>
+                  <td class="numeric-cell success-text font-large font-bold">
+                    {{ item.amount | currency:'':'':'1.2-2' }} ج.م
+                  </td>
+                  <td>
+                    <span class="account-pill">{{ item.accountName }}</span>
+                  </td>
+                  <td class="dimmed-text font-mono">{{ item.collectionDate | date:'yyyy-MM-dd | hh:mm a' }}</td>
+                  <td>
+                    <span class="invoice-link-badge">🧾 الفاتورة #{{ item.saleOperationId }}</span>
+                  </td>
+                  <td class="notes-cell-text text-wrap">{{ item.notes }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="empty-state-cell">
+                    <div class="empty-state-visual">📜</div>
+                    <p class="empty-state-text">سجل التحصيلات فارغ لهذا النطاق المحدد من معايير البحث.</p>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </section>
+
+ @if (isStatementModalOpen() && selectedCustomer()) {
+  <div class="modal fade show d-block crystal-modal-backdrop" tabindex="-1" role="dialog" (click)="closeStatementModal()">
+    <div class="modal-dialog modal-dialog-centered modal-lg" role="document" (click)="$event.stopPropagation()">
+      <div class="modal-content crystal-modal-card">
+        
+        <div class="modal-header">
+          <div class="header-text-block">
+            <span class="modal-badge-info">تقرير كشف الحساب </span>
+            <h2 class="modal-title">كشف حساب العميل: {{ selectedCustomer()?.name }}</h2>
+          </div>
+          <button type="button" class="close-modal-btn" (click)="closeStatementModal()">✕</button>
+        </div>
+
+        <div class="modal-body scrollable">
+          <div class="customer-quick-meta-strip">
+            <div class="meta-item">
+              <span class="lbl">العميل:</span>
+              <strong class="val font-mono">{{ selectedCustomer()?.name }}</strong>
+            </div>
+            <div class="meta-item">
+              <span class="lbl">رقم الهاتف الجوال</span>
+              <strong class="val">{{ selectedCustomer()?.phoneNumber || 'لا يوجد' }}</strong>
+            </div>
+            <div class="meta-item">
+              <span class="lbl">العنوان الجغرافي المسجل</span>
+              <strong class="val">{{ selectedCustomer()?.address }}</strong>
+            </div>
+            <div class="meta-item high-alert">
+              <span class="lbl">المديونية الصافية الحالية المطلوبة</span>
+              <strong class="val text-danger font-large">{{ selectedCustomer()?.totalDebt | currency:'EGP ':'symbol':'1.2-2' }}</strong>
+            </div>
+          </div>
+
+          <h3 class="section-sub-title">المخطط الزمني الشامل لحركات السداد والتوريد النقدي للصندوق</h3>
+
+          <div class="timeline-container">
+            @for (step of selectedCustomerStatement(); track step.id) {
+              <div class="timeline-node-item">
+                <div class="node-marker-success">✓</div>
+                <div class="node-content-box">
+                  <div class="node-header-row">
+                    <span class="node-amount-pill">+ {{ step.amount | currency:'EGP ':'symbol':'1.2-2' }}</span>
+                    <span class="node-date-time font-mono">{{ step.collectionDate | date:'yyyy-MM-dd (hh:mm a)' }}</span>
+                  </div>
+                  <p class="node-description-text">
+                    تم إيداع وتحصيل المبلغ بنجاح عبر بوابة <strong>{{ step.accountName }}</strong> بخصوص مستند فاتورة بيع ذات الرقم المرجعي <span class="invoice-num-tag">#{{ step.saleOperationId }}</span>.
+                  </p>
+                  @if (step.notes) {
+                    <div class="node-notes-quote">
+                      <strong>البيان الداخلي للكاشير:</strong> {{ step.notes }}
+                    </div>
+                  }
+                </div>
+              </div>
+            } @empty {
+              <div class="timeline-empty-announcement">
+                <div class="empty-icon-box">📊</div>
+                <h4>لا توجد أي حركات تحصيل أو مدفوعات تاريخية مسجلة باسم هذا العميل في النظام حتى اللحظة.</h4>
+                <p>جميع العمليات المسجلة حالياً تقتصر على فواتير المبيعات الآجلة غير المسددة.</p>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="modal-footer justify-content-end">
+          <button class="btn-ui secondary" (click)="closeStatementModal()">إغلاق الشاشة الآن</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+}
+
+@if (isCollectionModalOpen() && selectedCustomer()) {
+  <div class="modal fade show d-block crystal-modal-backdrop" tabindex="-1" role="dialog" (click)="closeCollectionModal()">
+    <div class="modal-dialog modal-dialog-centered modal-md" role="document" (click)="$event.stopPropagation()">
+      <div class="modal-content crystal-modal-card">
+        
+        <div class="modal-header accent-success">
+          <div class="header-text-block">
+            <span class="modal-badge-info success">سند قبض مالي معتمد</span>
+            <h2 class="modal-title">تسجيل عملية تحصيل نقدية </h2>
+          </div>
+          <button type="button" class="close-modal-btn" (click)="closeCollectionModal()">✕</button>
+        </div>
+
+        <form [formGroup]="collectionForm" class="crystal-form-flex">
+          
+          <div class="modal-body scrollable">
+            <div class="warning-alert-panel-info">
+              <p>أنت تقوم الآن بتسجيل دفعة مالية واردة من العميل السيد: <strong>{{ selectedCustomer()?.name }}</strong>.</p>
+              <p>المديونية الكلية المسجلة عليه حالياً في الدفاتر هي: <strong class="text-danger font-mono">{{ selectedCustomer()?.totalDebt | currency:'EGP ':'symbol':'1.2-2' }}</strong></p>
+            </div>
+
+            <div class="input-form-control-block">
+  <label class="control-label-text">ربط الحركة بفاتورة بيع معينة <span class="required-star">*</span></label>
+<select class="form-select-field font-bold" formControlName="saleOperationId">
+  <option [value]="null" disabled selected>-- اختر فاتورة البيع المُراد سدادها وتصفيرها --</option>
+  
+  @for (invoice of customerInvoices(); track invoice.saleOperationId) {
+    <option [value]="invoice.saleOperationId">
+      فاتورة مبيعات مستحقة رقم #{{ invoice.invoiceNumber || invoice.saleOperationId }} (المستحق: {{ invoice.amount | currency:'':'':'1.2-2' }} ج.م)
+    </option>
+  } @empty {
+    <option [value]="null" disabled>لا توجد فواتير معلقة بحاجة للدفع حالياً لهذا العميل</option>
+  }
+</select>
+
+  @if (collectionForm.get('saleOperationId')?.touched && collectionForm.get('saleOperationId')?.invalid) {
+    <div class="validation-error-alert-msg">
+      <span>يجب اختيار وتحديد الفاتورة المُراد تخصيص السداد لها حالياً لتحديث المبلغ.</span>
+    </div>
+  }
+</div>
+
+            <div class="input-form-control-block mt-3">
+              <label class="control-label-text">المبلغ المراد تحصيله وتصفيره حالياً (جنيه مصري) <span class="required-star">*</span></label>
+              <input 
+                type="number" 
+                class="form-input-field input-highlight-numeric" 
+                formControlName="amount"
+                placeholder="0.00">
+              
+              @if (collectionForm.get('amount')?.touched && collectionForm.get('amount')?.invalid) {
+                <div class="validation-error-alert-msg">
+                  @if (collectionForm.get('amount')?.errors?.['required']) { <span>قيمة المبلغ مطلوبة ولا يمكن تركها فارغة.</span> }
+                  @if (collectionForm.get('amount')?.errors?.['min']) { <span>يجب أن تكون قيمة التحصيل أكبر من صفر.</span> }
+                  @if (collectionForm.get('amount')?.errors?.['max']) { <span>خطأ: لا يمكن تحصيل مبلغ أكبر من المديونية الفعلية.</span> }
+                </div>
+              }
+            </div>
+
+            <div class="input-form-control-block">
+              <label class="control-label-text">حساب الإيداع / الخزينة المستلمة <span class="required-star">*</span></label>
+              <select class="form-select-field font-bold" formControlName="accountId">
+                <option [value]="null" disabled selected>-- اختر الخزينة أو حساب الإيداع --</option>
+                 @for (acc of account(); track acc.id) {
+                  <option [value]="acc.id">
+                      {{ acc.name }}
+                   </option>
+                } @empty {
+                  <option [value]="null" disabled>جاري تحميل الحسابات المتاحة...</option>
+                }
+              </select>
+            </div>
+
+            <div class="input-form-control-block">
+              <label class="control-label-text">تاريخ ووقت الاستلام <span class="required-star">*</span></label>
+              <input type="datetime-local" class="form-input-field" formControlName="collectionDate">
+            </div>
+
+            <div class="input-form-control-block">
+              <label class="control-label-text">ملاحظات التحصيل والبيان التفصيلي للإيصال</label>
+              <textarea 
+                class="form-textarea-field" 
+                rows="3" 
+                formControlName="notes"
+                placeholder="اكتب هنا أي تفاصيل إضافية مثل رقم التحويل البنكي، أو اسم الشخص المسدد..."></textarea>
+            </div>
+          </div>
+
+          <div class="modal-footer split-actions-footer">
+            <button class="btn-ui secondary" type="button" (click)="closeCollectionModal()">إلغاء الأمر</button>
+            <div class="action-btn-group-left">
+              <button 
+                class="btn-ui primary success" 
+                type="button" 
+                [disabled]="collectionForm.invalid" 
+                (click)="submitCollection(false)">
+                💾 حفظ التوريد فقط
+              </button>
+              <button 
+                class="btn-ui primary accent" 
+                type="button" 
+                [disabled]="collectionForm.invalid" 
+                (click)="submitCollection(true)">
+                🖨️ حفظ وطباعة الإيصال
+              </button>
+            </div>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+}
+</div>
+
+@if (isModalOpen()) {
+  <div class="custom-modal-overlay" (click)="closeCustomerModal()">
+    <div class="custom-modal-card" (click)="$event.stopPropagation()" dir="rtl">
+      
+      <div class="modal-header-custom">
+        <h5 class="m-0 fw-bold d-flex align-items-center gap-2">
+          <i class="fa-solid" [class.fa-user-plus]="!isEditMode()" [class.fa-user-pen]="isEditMode()"></i>
+          {{ isEditMode() ? 'تعديل بيانات العميل' : 'إضافة عميل جديد للتواصل' }}
+        </h5>
+        <button class="close-x-btn" (click)="closeCustomerModal()">&times;</button>
+      </div>
+
+      <div class="modal-body-custom">
+        <div class="mb-3">
+          <label class="form-label fw-bold">اسم العميل <span class="text-danger">*</span></label>
+          <input type="text" class="form-control-custom" [(ngModel)]="customerForm().name" placeholder="اكتب الاسم بالكامل">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">رقم الهاتف <span class="text-danger">*</span></label>
+          <input type="text" class="form-control-custom text-start" [(ngModel)]="customerForm().phoneNumber" placeholder="01XXXXXXXXX">
+        </div>
+
+        <div class="mb-3">
+          <label class="form-label fw-bold">العنوان التفصيلي</label>
+          <input type="text" class="form-control-custom" [(ngModel)]="customerForm().address" placeholder="المحافظة، المدينة، الشارع...">
+        </div>
+
+        @if (isEditMode()) {
+          <div class="status-toggle-wrapper">
+            <label class="fw-bold m-0">حالة عميل التواصل:</label>
+            <div class="form-check form-switch m-0">
+              <input class="form-check-input" type="checkbox" role="switch" id="statusSwitch" [(ngModel)]="customerForm().isActive">
+              <label class="form-check-label fw-bold" for="statusSwitch" [class.text-success]="customerForm().isActive" [class.text-danger]="!customerForm().isActive">
+                {{ customerForm().isActive ? 'نشط' : 'غير نشط' }}
+              </label>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer-custom">
+        <button class="btn-cancel" (click)="closeCustomerModal()">إلغاء</button>
+        <button class="btn-submit" [class.edit-btn-color]="isEditMode()" (click)="submitCustomer()">
+          {{ isEditMode() ? 'تعديل وحفظ' : 'حفظ العميل' }}
+        </button>
+      </div>
+
+    </div>
+  </div>
+}

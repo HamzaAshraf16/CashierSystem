@@ -1,0 +1,86 @@
+@if (isOpen()) {
+  <div class="modal-backdrop" (click)="closeModal()">
+    <div class="product-modal" (click)="$event.stopPropagation()" dir="rtl">
+
+      <div class="modal-header">
+        <h2>
+          <i class="fa-solid" [class.fa-plus]="!isEditMode()" [class.fa-pen-to-square]="isEditMode()"></i>
+          {{ isEditMode() ? 'تعديل بيانات المصروف' : 'إضافة مصروف جديد' }}
+        </h2>
+        <button class="close-btn" type="button" (click)="closeModal()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="expenseForm" (ngSubmit)="onSubmit()" class="modal-form">
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label>اسم المصروف المالي <span class="required">*</span></label>
+            <input type="text" formControlName="name" placeholder="مثال: فاتورة كهرباء الفرع، صيانة الرفوف..." />
+            @if (expenseForm.get('name')?.touched && expenseForm.get('name')?.invalid) {
+              <span class="error-text">اسم المصروف مطلوب</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>النوع / التصنيف <span class="required">*</span></label>
+            <input type="text" formControlName="type" placeholder="مثال: فواتير، إيجار، عمالة..." />
+            @if (expenseForm.get('type')?.touched && expenseForm.get('type')?.invalid) {
+              <span class="error-text">تصنيف نوع المصروف مطلوب</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>المبلغ (EGP) <span class="required">*</span></label>
+            <input type="number" formControlName="amount" min="1" placeholder="0" />
+            @if (expenseForm.get('amount')?.touched && expenseForm.get('amount')?.invalid) {
+              <span class="error-text">يرجى إدخال مبلغ صالح أكبر من الصفر</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>الحساب المالي <span class="required">*</span></label>
+            <select formControlName="accountId">
+              <option value="0">اختر الحساب المالي المخصوم منه...</option>
+              @for (account of accountsList(); track account.id) {
+                <option [value]="account.id">{{ account.name }}</option>
+              }
+            </select>
+            @if (expenseForm.get('accountId')?.touched && expenseForm.get('accountId')?.invalid) {
+              <span class="error-text">الحساب المالي المخصوم منه مطلوب</span>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>تاريخ الحركة المالية <span class="required">*</span></label>
+            <input type="date" formControlName="date" />
+            @if (expenseForm.get('date')?.touched && expenseForm.get('date')?.invalid) {
+              <span class="error-text">تاريخ الحركة مطلوب</span>
+            }
+          </div>
+
+          <div class="form-group full-width">
+            <label>ملاحظات تفصيلية إضافية</label>
+            <textarea formControlName="notes" rows="3" placeholder="اكتب تفاصيل إضافية أو تفاصيل البنود هنا..."></textarea>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeModal()">إلغاء</button>
+
+          <button type="submit" class="btn-submit" [disabled]="expenseForm.invalid || isLoading()">
+            @if (isLoading()) {
+              <i class="fa-solid fa-spinner fa-spin"></i> جاري الحفظ...
+            } @else {
+              <i class="fa-solid fa-floppy-disk"></i>
+              {{ isEditMode() ? 'حفظ التعديلات' : 'حفظ المصروف الجديد' }}
+            }
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+}

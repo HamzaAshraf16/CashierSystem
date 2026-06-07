@@ -1,0 +1,606 @@
+<form [formGroup]="saleForm" (ngSubmit)="submit()" class="erp-pos-sales-layout" dir="rtl">
+  <div class="pos-core-container">
+      <header class="erp-dashboard-header">
+      <div class="brand-section">
+        <div class="icon-diamond"><i class="fa-solid fa-gem text-dark"></i></div>
+        <div class="titles">
+          <h2>كريستال للأدوات المنزلية</h2>
+          <h1> إداره نظام المبيعات</h1>
+        </div>
+      </div>
+
+      <div class="stats-cards-bar">
+        <div class="stat-mini-box">
+          <span class="lbl">مجموع السطور</span>
+          <strong class="val">{{ itemsFormArray.controls.length }} أصناف</strong>
+        </div>
+        <div class="stat-mini-box accent">
+          <span class="lbl">نمط التحصيل السريع</span>
+          <strong class="val">
+            {{ saleForm.controls.paymentMode.value === 'Cash' ? 'كاش كامل' : 
+               saleForm.controls.paymentMode.value === 'Credit' ? 'شبكة / بنكي' : 'آجل للمستند' }}
+          </strong>
+        </div>
+        <div class="stat-mini-box highlights">
+          <span class="lbl">صافي مطلوب السداد</span>
+          <strong class="val total-green">{{ netTotal() | currency:'EGP ':'symbol':'1.0-0' }}</strong>
+        </div>
+      </div>
+    </header>
+
+    @if (errors().length) {
+      <div class="alert-banner-system">
+        <div class="banner-title"><i class="fa-solid fa-circle-nodes"></i> تنبيهات التدقيق والتحقق الجاري:</div>
+        <ul>
+          @for (error of errors(); track error) {
+            <li>{{ error }}</li>
+          }
+        </ul>
+      </div>
+    }
+
+    <!-- MAIN GRID CONTAINER -->
+    <div class="erp-workspace-grid">
+      
+      <!-- RIGHT COMPONENT: Operations -->
+      <main class="main-entry-column">
+        
+        <!-- CARD 1: CUSTOMER PROFILE (يظهر فقط إذا كان الدفع بأثر رجعي / آجل جزئي) -->
+        @if (saleForm.controls.paymentMode.value === 'Partial') {
+          <section class="erp-card-section animate-fade-in">
+            <div class="card-section-header">
+              <i class="fa-solid fa-id-card-clip"></i>
+              <h3>بيانات العميل الإلزامية للمبيعات الآجلة</h3>
+            </div>
+
+            <div class="customer-mode-switch">
+              <button type="button" [class.selected]="saleForm.controls.customerMode.value === 'existing'" (click)="setCustomerMode('existing')">
+                <i class="fa-solid fa-users"></i> عميل مسجل مسبقاً بالنظام
+              </button>
+              <button type="button" [class.selected]="saleForm.controls.customerMode.value === 'new'" (click)="setCustomerMode('new')">
+                <i class="fa-solid fa-user-plus"></i> إنشاء كارت عميل سريع
+              </button>
+            </div>
+
+            @if (saleForm.controls.customerMode.value === 'existing') {
+  <div class="full-lane-input">
+    <label class="erp-label">البحث واختيار اسم العميل المسجل *</label>
+    <div class="datalist-input-box select-with-icon">
+      <i class="fa-solid fa-magnifying-glass select-lead"></i>
+      <input
+        type="text"
+        [value]="getCustomerSearchText(saleForm.get('customerId')?.value)"
+        (change)="onCustomerSelected($event)"
+        placeholder="ابحث باسم العميل، الشركة، أو رقم الهاتف..."
+        list="customer-list"
+        class="erp-select bold-text"
+        [style.border-color]="saleForm.get('customerId')?.touched && saleForm.get('customerId')?.invalid ? '#dc3545' : ''"
+      />
+      
+      <datalist id="customer-list">
+        @for (customer of customers(); track customer.customerId) {
+          <option [value]="customer.name + ' - ' + customer.phoneNumber"></option>
+        }
+      </datalist>
+    </div>
+    
+    @if (saleForm.get('customerId')?.touched && saleForm.get('customerId')?.invalid) {
+      <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 5px; font-size: 12px; font-weight: bold;">
+        يرجى اختيار العميل من القائمة للبيع الآجل
+      </span>
+    }
+  </div>
+} @else {
+              <div class="form-multi-fields-grid" formGroupName="newCustomer">
+                <div class="field-unit">
+                  <label class="erp-label">اسم العميل الثلاثي *</label>
+                  <input formControlName="name" placeholder="الاسم الكامل للعميل" class="erp-input" />
+                  <!-- التحقق من اسم العميل الجديد -->
+                  @if (saleForm.get('newCustomer.name')?.touched && saleForm.get('newCustomer.name')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">اسم العميل الجديد مطلوب</span>
+                  }
+                </div>
+                <div class="field-unit">
+                  <label class="erp-label">رقم الهاتف الجوال *</label>
+                  <input formControlName="phoneNumber" placeholder="01XXXXXXXXX" class="erp-input" />
+                  <!-- التحقق من رقم الهاتف للعميل الجديد -->
+                  @if (saleForm.get('newCustomer.phoneNumber')?.touched && saleForm.get('newCustomer.phoneNumber')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">رقم الهاتف مطلوب أو صيغته غير صحيحة</span>
+                  }
+                </div>
+                <div class="field-unit span-two-columns">
+                  <label class="erp-label">عنوان العميل بالتفصيل</label>
+                  <input formControlName="address" placeholder="المحافظة - المدينة - اسم الشارع" class="erp-input" />
+                </div>
+              </div>
+            }
+          </section>
+        } 
+
+        <!-- CARD 2: INTERACTIVE GRID WITH 3 PRICES SELECTION -->
+        <section class="erp-card-section table-wrapper-section">
+          <div class="card-section-header sticky-header-inner">
+            <div class="left-titles">
+              <i class="fa-solid fa-cart-flatbed-suitcases"></i>
+              <h3>جدول سلع ومنتجات الفاتورة الجارية</h3>
+            </div>
+            <button type="button" class="erp-btn-insert" (click)="addRow()">
+              <i class="fa-solid fa-plus-circle text-white"></i> إضافة سطر
+            </button>
+          </div>
+
+          <div class="table-responsive-scroll">
+            <table class="pos-invoice-table" formArrayName="items">
+              <thead>
+                <tr>
+                  <th style="width: 40px;">#</th>
+                  <th style="width: 23%;">اسم الصنف التجاري</th>
+                  <th style="width: 13%;">وحدة البيع</th>
+                  <th style="width: 13%;">قائمة السعر</th>
+                  <th style="width: 7%;">الكمية</th>
+                  <th style="width: 11%;">سعر الوحدة</th>
+                  <th style="width: 7%;">خصم %</th>
+                  <th style="width: 8%;">خصم مبلغ</th>
+                  <th style="width: 11%;">إجمالي السطر</th>
+                  <th style="width: 40px; text-align: center;">حذف</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (itemGroup of itemsFormArray.controls; track $index; let i = $index) {
+                  <tr [formGroupName]="i">
+                    <td class="index-cell">
+                      {{ i + 1 }}
+                    </td>
+                    
+                    <td>
+                      <div class="datalist-input-box">
+                        <input
+                          type="text"
+                          formControlName="productName"
+                          [attr.list]="'sale-prod-list-' + i"
+                          (change)="onProductSelected($event, i)"
+                          placeholder="ابحث بالاسم أو الباركود..."
+                          class="table-cell-input bold-text"
+                          [style.border-color]="itemGroup.get('productName')?.touched && itemGroup.get('productName')?.invalid ? '#dc3545' : ''"
+                        />
+                        <datalist [id]="'sale-prod-list-' + i">
+                          @for (product of products(); track product.id) {
+                            <option [value]="product.name"></option>
+                          }
+                        </datalist>
+                      </div>
+                      <!-- خطأ الصنف المخزني داخل جدول العناصر -->
+                      @if (itemGroup.get('productName')?.touched && itemGroup.get('productName')?.invalid) {
+                        <span class="row-error-hint" style="color: #dc3545; display: block; font-size: 10px; margin-top: 2px; text-align: right;">يرجى تحديد صنف صحيح</span>
+                      }
+                    </td>
+
+                    <td>
+                      <select formControlName="unitType" (change)="onRowParamChanged(i)" class="table-cell-select font-weight-bold">
+                        <option value="SubUnit">
+                          {{ getSelectedProductInRow(i)?.subUnitName || 'وحدة صغري' }}
+                        </option>
+                        <option value="MainUnit">
+                          {{ getSelectedProductInRow(i)?.mainUnitName || 'وحدة كبري' }}
+                        </option>
+                      </select>
+                    </td>
+
+                    <td>
+                      <select formControlName="priceType" (change)="onRowParamChanged(i)" class="table-cell-select price-select-accent">
+                        @if (itemGroup.get('unitType')?.value === 'SubUnit') {
+                          <option value="retailPricePerSubUnit">سعر القطاعي</option>
+                        } @else {
+                          <option value="wholesalePricePerMainUnit">سعر الجملة للرئيسية</option>
+                          <option value="halfWholesalePricePerMainUnit">سعر النص جملة للرئيسية</option>
+                        }
+                      </select>
+                    </td>
+
+                    <td>
+                      <input 
+                        type="number" 
+                        min="1" 
+                        formControlName="quantity" 
+                        (input)="refreshTotalsOnly()" 
+                        class="table-cell-input text-center bg-light-amber" 
+                        [style.border-color]="itemGroup.get('quantity')?.touched && itemGroup.get('quantity')?.invalid ? '#dc3545' : ''"
+                      />
+                      @if (itemGroup.get('quantity')?.touched && itemGroup.get('quantity')?.invalid) {
+                        <span style="color: #dc3545; display: block; font-size: 9px;">خطأ</span>
+                      }
+                    </td>
+
+                    <td>
+                      <input 
+                        type="number" 
+                        min="0" 
+                        formControlName="overrideUnitPrice" 
+                        (input)="refreshTotalsOnly()" 
+                        class="table-cell-input text-left" 
+                        [style.border-color]="itemGroup.get('overrideUnitPrice')?.touched && itemGroup.get('overrideUnitPrice')?.invalid ? '#dc3545' : ''"
+                      />
+                      @if (itemGroup.get('overrideUnitPrice')?.touched && itemGroup.get('overrideUnitPrice')?.invalid) {
+                        <span style="color: #dc3545; display: block; font-size: 9px;">خطأ</span>
+                      }
+                    </td>
+
+                    <td>
+                      <input type="number" min="0" max="100" formControlName="discountPercentage" (input)="onDiscountPercentageInput(i)" placeholder="0" class="table-cell-input text-center" />
+                    </td>
+
+                    <td>
+                      <input type="number" min="0" formControlName="discountAmount" (input)="onDiscountAmountInput(i)" placeholder="0" class="table-cell-input text-center text-danger" />
+                    </td>
+
+                    <td class="row-calculated-sum text-center">
+                      {{ rowTotal(itemGroup.getRawValue()) | currency:'':'':'1.0-0' }} ج.م
+                    </td>
+
+                    <td style="text-align: center;">
+                      <button type="button" class="btn-delete-row-cell" (click)="removeRow(i)">
+                        <i class="fa-solid fa-trash-can"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- CARD 3: EXTRA DOCUMENT EXPENSES & REMARKS -->
+        <section class="erp-card-section">
+          <div class="card-section-header">
+            <i class="fa-solid fa-sliders"></i>
+            <h3>تسويات وتخفيضات وملاحظات المستند الكلية</h3>
+          </div>
+
+          <div class="form-multi-fields-grid">
+            <div class="field-unit">
+              <label class="erp-label">خصم إجمالي إضافي للعميل</label>
+              <div class="input-with-currency">
+                <input type="number" min="0" formControlName="invoiceDiscountAmount" placeholder="0.00" class="erp-input" />
+                <span class="curr">ج.م</span>
+              </div>
+              @if (saleForm.get('invoiceDiscountAmount')?.touched && saleForm.get('invoiceDiscountAmount')?.invalid) {
+                <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">قيمة الخصم غير صحيحة</span>
+              }
+            </div>
+
+            <div class="field-unit">
+              <label class="erp-label">مصاريف شحن أو خدمات تركيب إضافية</label>
+              <div class="input-with-currency">
+                <input type="number" min="0" formControlName="extraExpenses" placeholder="0.00" class="erp-input" />
+                <span class="curr">ج.م</span>
+              </div>
+              @if (saleForm.get('extraExpenses')?.touched && saleForm.get('extraExpenses')?.invalid) {
+                <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">قيمة المصاريف غير صحيحة</span>
+              }
+            </div>
+
+            <div class="field-unit span-two-columns">
+              <label class="erp-label">ملاحظات الفاتورة العامة وشروط الضمان</label>
+              <textarea rows="2" formControlName="notes" placeholder="اكتب ملاحظات تسليم البضاعة أو تفاصيل الدفع والشحن هنا..." class="erp-textarea"></textarea>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- LEFT SIDEBAR: STICKY INVOICE FINANCE CALCULATOR -->
+      <aside class="left-finance-sidebar">
+        <div class="sticky-sidebar-inner-panel">
+          
+          <!-- FINANCIAL ROUTING CARD -->
+          <div class="sidebar-block-widget box-white shadow-soft">
+            <h4 class="widget-title"><i class="fa-solid fa-cash-register"></i> الخزينة والتوجيه المالي</h4>
+            
+            <div class="vertical-form-stack">
+              <div class="field-unit">
+                <label class="erp-label">طريقة تحصيل وجهة السداد <span class="text-danger fs-5 mt-1 pb-0">*</span></label>
+                <select formControlName="paymentMode" (change)="setPaymentMode($any($event.target).value)" class="erp-select payment-mode-highlight">
+                  <option value="Cash">نقدي كامل (Cash)</option>
+                  <option value="Credit">تحويل بنكي / دفع شبكة</option>
+                  <option value="Partial">تحصيل جزئي / مبيعات آجلة</option>
+                </select>
+                @if (saleForm.get('paymentMode')?.touched && saleForm.get('paymentMode')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">طريقة التحصيل مطلوبة</span>
+                }
+              </div>
+
+              <div class="field-unit">
+                <label class="erp-label">حساب الصندوق / الخزينة المودع بها <span class="text-danger fs-5 mt-1 pb-0">*</span></label>
+                <select formControlName="accountId" class="erp-select">
+                  <option [ngValue]="null">-- اختر حساب الخزينة أو البنك المستلم --</option>
+                  @for (account of accounts(); track account.id) {
+                    <option [ngValue]="account.id">
+                      {{ account.name }}
+                    </option>
+                  }
+                </select>
+                @if (saleForm.get('accountId')?.touched && saleForm.get('accountId')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px;">تحديد حساب الصندوق المالي إلزامي</span>
+                }
+              </div>
+
+              @if (saleForm.controls.paymentMode.value === 'Partial') {
+                <div class="field-unit bg-highlight-red">
+                  <label class="erp-label text-dark">المبلغ المحصل نقداً فوري *</label>
+                  <div class="input-with-currency">
+                    <input type="number" min="0" formControlName="paidAmount" placeholder="0.00" class="erp-input highlight-border-red" />
+                    <span class="curr bold-text">ج.م</span>
+                  </div>
+                  @if (saleForm.get('paidAmount')?.touched && saleForm.get('paidAmount')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 11px; font-weight: bold;">المبلغ الفوري مطلوب ويجب ألا يتعدى الصافي</span>
+                  }
+                </div>
+              }
+
+              <div class="sidebar-two-fields-row">
+                <div class="mini-field">
+                  <label class="erp-label font-small">تاريخ المستند</label>
+                  <input type="datetime-local" formControlName="invoiceDate" class="erp-input input-compact" />
+                  @if (saleForm.get('invoiceDate')?.touched && saleForm.get('invoiceDate')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; font-size: 10px; margin-top: 2px;">التاريخ مطلوب</span>
+                  }
+                </div>
+             
+              </div>
+
+            </div>
+          </div>
+
+          <!-- BLACK SUMMARY LEDGER BOARD -->
+          <div class="sidebar-block-widget box-dark-ledger">
+            <h4 class="dark-title">ملخص المركز المالي للفاتورة</h4>
+            
+            <div class="dark-ledger-rows">
+              <div class="ledger-row">
+                <span>إجمالي السلع قبل الخصم</span>
+                <strong>{{ subTotal() | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+              <div class="ledger-row discount">
+                <span>التخفيضات والخصم الكلي</span>
+                <strong>- {{ (saleForm.value.invoiceDiscountAmount || 0) | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+              <div class="ledger-row expenses">
+                <span>المصاريف والرسوم المضافة</span>
+                <strong>+ {{ (saleForm.value.extraExpenses || 0) | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+              
+              <div class="ledger-divider"></div>
+
+              <div class="ledger-row grand-net-highlight">
+                <span>صافي قيمة الفاتورة</span>
+                <strong class="total-text-green">{{ netTotal() | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+
+              <div class="ledger-row paid-highlight">
+                <span>المبلغ المدفوع الفعلي</span>
+                <strong>{{ calculatedPaidAmount() | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+
+              <div class="ledger-row debt-highlight" [class.has-debt]="remainingAmount() > 0">
+                <span>المتبقي مديونية (آجل)</span>
+                <strong>{{ remainingAmount() | currency:'':'':'1.0-0' }} ج.م</strong>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </div>
+
+  <!-- FLOATING ERP ACTION DOCKBAR -->
+  <footer class="floating-action-dock-panel">
+    <div class="dock-inner-content">
+      <div class="dock-left-summary">
+        <span class="summary-lbl"><i class="fa-solid fa-circle-info"></i> حالة مستند البيع:</span>
+        <div class="pills-container">
+          <span class="badge-pill gray">إجمالي المواد: <strong>{{ itemsFormArray.controls.length }}</strong></span>
+          <span class="badge-pill green">الصافي الكلي: <strong>{{ netTotal() | currency:'':'':'1.0-0' }} ج.م</strong></span>
+          @if (remainingAmount() > 0) {
+            <span class="badge-pill red"><i class="fa-solid fa-circle-exclamation"></i> آجل عميل: <strong>{{ remainingAmount() | currency:'':'':'1.0-0' }} ج.م</strong></span>
+          }
+        </div>
+      </div>
+
+      <div class="dock-buttons-actions">
+        <button type="submit" class="action-btn style-save" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <i class="fa-solid fa-circle-notch fa-spin"></i> جاري حفظ و ترحيل الفاتورة...
+          } @else {
+            <i class="fa-solid fa-folder-plus"></i> اعتماد وحفظ الفاتورة
+          }
+        </button>
+      </div>
+    </div>
+  </footer>
+</form>
+
+<!-- MODAL PREVIEW TEMPLATE -->
+<ng-template #confirmTemplate>
+  <div class="erp-preview-modal-invoice" dir="rtl">
+    <div class="preview-header-summary-grid">
+      <div><span>العميل المستهدف:</span> <strong>{{ getCustomerName(saleForm.getRawValue()) }}</strong></div>
+      <div><span>طبيعة التحصيل:</span> <strong>{{ getPaymentModeText(saleForm.value.paymentMode ?? 'Cash') }}</strong></div>
+      <div><span>الحساب المستلم:</span> <strong>{{ selectedAccount()?.name ?? 'غير محدد' }}</strong></div>
+      <div><span>مستند مرتجع:</span> <strong>{{ saleForm.value.isReturned ? 'نعم (مرتجع)' : 'لا (فاتورة بيع)' }}</strong></div>
+    </div>
+
+    <table class="preview-items-data-table">
+      <thead>
+        <tr>
+          <th style="width: 40px; text-align: center;">#</th>
+          <th>اسم الصنف والوصف المخزني</th>
+          <th style="width: 100px; text-align: center;">قائمة السعر</th>
+          <th style="width: 100px; text-align: center;">وحدة البيع</th>
+          <th style="width: 60px; text-align: center;">الكمية</th>
+          <th style="width: 120px; text-align: left;">إجمالي السطر</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (itemGroup of itemsFormArray.controls; track $index; let i = $index) {
+          <tr>
+            <td style="text-align: center;">{{ i + 1 }}</td>
+            <td><strong>{{ itemGroup.get('productName')?.value || 'صنف قيد التحديد' }}</strong></td>
+            <td style="text-align: center;">
+              <span class="price-type-badge">
+                {{ itemGroup.get('priceType')?.value === 'retail' ? 'تجزئة' : itemGroup.get('priceType')?.value === 'wholesale' ? 'جملة' : 'موزع' }}
+              </span>
+            </td>
+            <td style="text-align: center;"><span class="unit-pill-badge">{{ itemGroup.get('unitType')?.value === 'MainUnit' ? 'وحدة كبرى' : 'وحدة فرعية' }}</span></td>
+            <td style="text-align: center; font-weight: bold;">{{ itemGroup.get('quantity')?.value || 0 }}</td>
+            <td style="text-align: left; font-weight: bold;">{{ rowTotal(itemGroup.getRawValue()) | currency:'':'':'1.0-0' }} ج.م</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</ng-template>
+
+<!-- INVOICE THERMAL RECEIPT PRINT ZONE -->
+<div id="receipt-print-zone" dir="rtl">
+  <div class="receipt-header-container">
+    <h2>كريستال للأدوات المنزلية</h2>
+    <p>فاتورة شراء مواد / بضائع</p>
+    <p>
+      رقم الفاتورة #{{ printdata?.id }}
+    </p>
+    <div class="print-dashed-line"></div>
+  </div>
+
+  <div class="receipt-metadata-container">
+    <p>
+      <span>اسم العميل:</span>
+      <strong class="ms-auto">{{ printdata?.customerName ?? 'غير محدد' }}</strong>
+    </p>
+
+    <p>
+      <span>طريقة الدفع:</span>
+      @if(printdata?.paymentMode=='Cash'){
+        <strong class="ms-auto">نقدي (كاش)</strong>
+      }@else if(printdata?.paymentMode=='Credit'){
+        <strong class="ms-auto">تحويل بنكي</strong>
+      }@else if(printdata?.paymentMode=='Partial'){
+        <strong class="ms-auto">آجل (جزئي)</strong>
+      }
+    </p>
+
+    <p>
+      <span>الخزينة / الحساب المالي:</span>
+      <strong class="ms-auto">{{ printdata?.accountName }}</strong>
+    </p>
+
+    <p>
+      <span>تاريخ الفاتورة:</span>
+      <strong class="ms-auto">
+        {{ printdata?.invoiceDate | date:'yyyy-MM-dd HH:mm' }}
+      </strong>
+    </p>
+
+    <p>
+      <span>الموظف المسؤول:</span>
+      <strong class="ms-auto">{{ printdata?.cashierName }}</strong>
+    </p>
+  </div>
+
+  <div class="print-dashed-line"></div>
+
+  <table class="receipt-items-print-table">
+    <thead>
+      <tr>
+        <th style="text-align:right;width:50%">
+          الصنف
+        </th>
+        <th style="text-align:center;width:15%">
+          الكمية
+        </th>
+        <th style="text-align:center;width:15%">
+          سعر الوحدة
+        </th>
+        <th style="text-align:left;width:20%">
+          الإجمالي
+        </th>
+      </tr>
+    </thead>
+
+    <tbody>
+      @for (item of printdata?.items; track item.id) {
+        <tr>
+          <td style="text-align:right">
+            <span class="print-item-main-title">
+              {{ item.productName }}
+            </span>
+          </td>
+          <td style="text-align:center">
+            {{ item.quantity }}
+          </td>
+          <td style="text-align:center">
+            {{ item.finalUnitPrice | currency:'':'':'1.0-0' }}
+          </td>
+          <td style="text-align:left">
+            {{ item.totalPrice | currency:'':'':'1.0-0' }}
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="print-dashed-line"></div>
+
+  <div class="receipt-totals-print-block">
+    <p>
+      <span>الإجمالي قبل الخصم:</span>
+      <strong>
+        {{ printdata?.subTotal | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </p>
+
+    <p>
+      <span>إجمالي الخصم:</span>
+      <strong>
+        {{ printdata?.supplierDiscount | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </p>
+
+    <p>
+      <span>مصاريف إضافية / لوجستية:</span>
+      <strong>
+        {{ printdata?.extraExpenses | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </p>
+
+    <div class="print-dashed-line"></div>
+
+    <div class="print-net-total-row">
+      <span>الصافي النهائي:</span>
+      <strong>
+        {{ printdata?.netTotal | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </div>
+
+    <p>
+      <span>المبلغ المدفوع:</span>
+      <strong>
+        {{ printdata?.paidAmount | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </p>
+
+    <p>
+      <span>المتبقي (المديونية):</span>
+      <strong class="text-danger">
+        {{ printdata?.remainingAmount | currency:'':'':'1.0-0' }} ج.م
+      </strong>
+    </p>
+  </div>
+
+  <div class="receipt-footer-container">
+    <div class="print-dashed-line"></div>
+    <p>
+      تم إصدار ومراجعة المستند آلياً بواسطة نظام كريستال لإدارة المبيعات والمخازن
+    </p>
+  </div>
+</div>

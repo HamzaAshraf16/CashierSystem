@@ -1,0 +1,156 @@
+@if (isCreateModalOpen()) {
+  <div class="modal-backdrop" (click)="closeCreateModal.emit()">
+    <div class="custom-modal" (click)="$event.stopPropagation()" dir="rtl">
+      
+      <div class="modal-header">
+        <h2>
+          <i class="fa-solid" [class.fa-user-plus]="!isEditMode()" [class.fa-user-gear]="isEditMode()"></i> 
+          {{ isEditMode() ? 'تعديل بيانات المورد الحالي' : 'إضافة مورد جديد للنظام' }}
+        </h2>
+        <button type="button" class="close-btn" (click)="closeCreateModal.emit()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form [formGroup]="createSupplierForm" (ngSubmit)="onCreateSubmit()" class="modal-form">
+        <div class="form-grid">
+          
+          <div class="form-group full-width">
+            <label>اسم المورد / الشركة <span class="required">*</span></label>
+            <input type="text" formControlName="name" placeholder="أدخل اسم المورد بالكامل..." />
+          </div>
+
+          <div class="form-group">
+            <label>رقم الهاتف</label>
+            <input type="text" formControlName="phoneNumber" placeholder="01xxxxxxxxx" />
+          </div>
+
+          <div class="form-group">
+            <label>الرقم الضريبي (اختياري)</label>
+            <input type="text" formControlName="taxNumber" placeholder="أدخل الرقم الضريبي..." />
+          </div>
+
+          <div class="form-group full-width">
+            <label>العنوان التجاري</label>
+            <input type="text" formControlName="address" placeholder="المدينة، الشارع، مبنى..." />
+          </div>
+
+          @if (isEditMode()) {
+            <div class="form-group full-width">
+              <div class="status-toggle-wrapper" style="display: flex; align-items: center; justify-content: space-between; padding: 12px 16px; background: #f8f9fa; border-radius: 12px; border: 1px solid #e2e8f0;">
+                <div class="d-flex align-items-center justify-content-between p-2 bg-light rounded-3 border w-100">
+  <span class="fw-bold text-secondary ps-2">حالة المورد الحالية:</span>
+  
+  <div>
+    <input type="checkbox" 
+           class="btn-check" 
+           id="supplierStatusSwitch" 
+           formControlName="isActive" 
+           autocomplete="off">
+           
+    <label class="btn fw-bold px-3 py-1 rounded-pill shadow-none" 
+           for="supplierStatusSwitch"
+           [class.btn-success]="createSupplierForm.get('isActive')?.value"
+           [class.btn-outline-danger]="!createSupplierForm.get('isActive')?.value">
+      <i class="fa-solid me-1" 
+         [class.fa-circle-check]="createSupplierForm.get('isActive')?.value"
+         [class.fa-circle-xmark]="!createSupplierForm.get('isActive')?.value"></i>
+      {{ createSupplierForm.get('isActive')?.value ? 'نشط ومفعل' : 'موقف مؤقتاً' }}
+    </label>
+  </div>
+</div>
+              </div>
+            </div>
+          }
+
+        </div>
+
+        @if (!isEditMode()) {
+          <blockquote class="info-note">
+            <i class="fa-solid :fa-circle-info"></i>
+            سيتم إنشاء هذا المورد بمديونية صفرية ($0.00$). تنشأ المديونيات تلقائياً فقط عند تسجيل فواتير الشراء الآجلة.
+          </blockquote>
+        }
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closeCreateModal.emit()">إلغاء</button>
+          <button type="submit" class="btn-submit" [class.edit-btn-style]="isEditMode()" [disabled]="createSupplierForm.invalid">
+            <i class="fa-solid" [class.fa-check]="!isEditMode()" [class.fa-floppy-disk]="isEditMode()"></i> 
+            {{ isEditMode() ? 'حفظ وتحديث البيانات' : 'حفظ المورد' }}
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+}
+
+@if (isPaymentModalOpen()) {
+  <div class="modal-backdrop" (click)="closePaymentModal.emit()">
+    <div class="custom-modal" (click)="$event.stopPropagation()" dir="rtl">
+      
+      <div class="modal-header">
+        <h2><i class="fa-solid fa-money-bill-wave"></i> تسجيل دفعة مالية للمورد</h2>
+        <button type="button" class="close-btn" (click)="closePaymentModal.emit()">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="supplier-brief">
+        <span>المورد الحالي:</span>
+        <strong>{{ selectedSupplierName() }}</strong>
+      </div>
+
+      <form [formGroup]="paymentForm" (ngSubmit)="onPaymentSubmit()" class="modal-form">
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label>ربط الدفعة بفاتورة شراء معلقة (اختياري)</label>
+            <div class="select-wrapper">
+              <select formControlName="buyOperationId" (change)="onInvoiceChange($event)">
+                <option [value]="null">-- حساب مفتوح (دفعة عامة بدون ربط بفاتورة) --</option>
+                @for (invoice of pendingInvoices(); track invoice.id) {
+                  <option [value]="invoice.id">
+                    فاتورة رقم: {{ invoice.invoiceNumber }} (المتبقي عليها: {{ invoice.remaining }} EGP)
+                  </option>
+                }
+              </select>
+              @if (isLoadingInvoices()) {
+                <span class="inline-loader">جاري جلب الفواتير...</span>
+              }
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>المبلغ السداد (EGP) <span class="required">*</span></label>
+            <input type="number" formControlName="amount" placeholder="0.00" />
+          </div>
+
+          <div class="form-group">
+            <label>السحب من خزينة / حساب <span class="required">*</span></label>
+            <select formControlName="accountId">
+              <option value="">اختر الحساب المالي...</option>
+              @for (acc of accounts(); track acc.id) {
+                <option [value]="acc.id">{{ acc.name }} ({{ acc.balance }} EGP)</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label>ملاحظات إضافية</label>
+            <textarea formControlName="notes" rows="2" placeholder="اكتب أي ملاحظات تخص هذه الدفعة..."></textarea>
+          </div>
+
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn-cancel" (click)="closePaymentModal.emit()">إلغاء</button>
+          <button type="submit" class="btn-submit" [disabled]="paymentForm.invalid">
+            <i class="fa-solid fa-receipt"></i> تأكيد وصرف الدفعة
+          </button>
+        </div>
+      </form>
+
+    </div>
+  </div>
+}

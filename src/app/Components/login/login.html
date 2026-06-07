@@ -1,0 +1,82 @@
+<div class="login-page" dir="rtl">
+  <section class="brand-panel">
+    <div class="brand-content">
+      <div class="brand-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <p class="brand-kicker">كريستال للأدوات المنزلية</p>
+      <h1>نظام إدارة كاملة</h1>
+      <p class="brand-text">
+        إدارة المبيعات، المخزون، العملاء، الموردين، والحسابات من لوحة تشغيل واحدة مصممة للسرعة والدقة.
+      </p>
+
+      <div class="brand-stats">
+        <div>
+          <strong>POS</strong>
+          <span>نظام بيع متكامل</span>
+        </div>
+        <div>
+          <strong>24/7</strong>
+          <span>جاهزية تشغيل</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="login-panel">
+    <div class="login-card">
+      <div class="mobile-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <div class="login-head">
+        <p>مرحبًا بعودتك</p>
+        <h2>تسجيل الدخول</h2>
+        <span>ادخل بياناتك للوصول إلى نظام كريستال</span>
+      </div>
+
+      <form #loginForm="ngForm" class="login-form" (ngSubmit)="onLoginSubmit(loginForm.value)">
+        <label class="field">
+        <span>اسم المستخدم</span>
+          <div class="input-box">
+            <i class="fa-solid fa-user"></i>
+          <input type="text"  name="username"ngModel
+        placeholder="اكتب اسم المستخدم" 
+        autocomplete="username" 
+        required />
+    </div>
+  </label>
+
+  <label class="field">
+    <span>كلمة المرور</span>
+    <div class="input-box">
+      <i class="fa-solid fa-lock"></i>
+      <input 
+        type="password" 
+        name="password"
+        ngModel
+        minlength="6"  placeholder="••••••••" 
+        autocomplete="current-password" 
+        required />
+    </div>
+  </label>
+  @if (errorMessage()) {
+    <div class="alert alert-danger mt-2 mb-3">
+      <i class="fa-solid fa-triangle-exclamation"></i>
+      <span> {{ errorMessage() }} </span>
+    </div>
+  }
+        <button type="submit" class="login-btn" [disabled]="loginForm.invalid">
+          <span>دخول للنظام</span>
+          <i class="fa-solid fa-arrow-left"></i>
+        </button>
+      </form>
+
+      <div class="secure-note">
+        <i class="fa-solid fa-shield-halved"></i>
+        <span>جلسة آمنة ومحمية لصلاحيات المدير والكاشير</span>
+      </div>
+    </div>
+  </section>
+</div>

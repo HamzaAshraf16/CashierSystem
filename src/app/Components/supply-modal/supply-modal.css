@@ -1,0 +1,260 @@
+.modal-backdrop {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(5, 5, 5, 0.45);
+  backdrop-filter: blur(6px);
+  display: grid;
+  place-items: center;
+  z-index: 99;
+  padding: 16px;
+}
+
+.custom-modal {
+  width: 100%;
+  max-width: 620px;
+  background: #ffffff;
+  border-radius: 24px;
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.18);
+  border: 1px solid rgba(0, 0, 0, 0.08);
+  overflow: hidden;
+  animation: modalSlide 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalSlide {
+  from { transform: translateY(20px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 24px;
+  background: linear-gradient(135deg, #050505, #1d1d1f);
+  color: #ffffff;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 900;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.close-btn {
+  background: rgba(255, 255, 255, 0.1);
+  border: 0;
+  color: #ffffff;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.close-btn:hover {
+  background: #ffffff;
+  color: #050505;
+}
+
+.supplier-brief {
+  background: #f7f7f8;
+  padding: 12px 24px;
+  border-bottom: 1px solid #eeeeee;
+  font-size: 0.95rem;
+}
+
+.supplier-brief span { color: #74747c; font-weight: 700; }
+.supplier-brief strong { color: #050505; font-weight: 900; margin-right: 6px; }
+
+.modal-form {
+  padding: 24px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 16px;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 0.88rem;
+  font-weight: 900;
+  color: #050505;
+}
+
+.required {
+  color: #dc2626;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(0, 0, 0, 0.12);
+  background: #fafafa;
+  font-weight: 750;
+  outline: 0;
+  transition: 0.2s;
+}
+
+.form-group textarea {
+  height: auto;
+  padding: 12px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #050505;
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(5, 5, 5, 0.05);
+}
+
+.select-wrapper {
+  position: relative;
+}
+
+.select-wrapper select {
+  width: 100%;
+}
+
+.inline-loader {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.75rem;
+  color: #74747c;
+  background: #f1f1f2;
+  padding: 3px 8px;
+  border-radius: 6px;
+}
+
+.info-note {
+  margin: 18px 0 0;
+  padding: 14px;
+  border-radius: 14px;
+  background: rgba(214, 178, 94, 0.08);
+  border: 1px solid rgba(214, 178, 94, 0.25);
+  color: #614d1a;
+  font-size: 0.84rem;
+  font-weight: 750;
+  line-height: 1.6;
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+
+.info-note i {
+  font-size: 1rem;
+  margin-top: 2px;
+  color: #d6b25e;
+}
+
+.modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+  padding-top: 18px;
+  border-top: 1px solid #eeeeee;
+}
+
+.btn-cancel,
+.btn-submit {
+  height: 46px;
+  padding: 0 20px;
+  border-radius: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  transition: 0.2s;
+  border: 0;
+}
+
+.btn-cancel {
+  background: #f1f1f2;
+  color: #74747c;
+}
+
+.btn-cancel:hover {
+  background: #e4e4e7;
+  color: #050505;
+}
+
+.btn-submit {
+  background: #050505;
+  color: #ffffff;
+}
+
+.btn-submit:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(5, 5, 5, 0.15);
+}
+
+.btn-submit:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+@media (max-width: 576px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+} 
+
+/* swal */
+
+
+::v-deep .small-swal-popup {
+  padding: 12px !important;
+  border-radius: 8px !important;
+  box-shadow: 0px 4px 15px rgba(0, 0, 0, 0.5) !important;
+}
+
+::v-deep .small-swal-title {
+  font-size: 15px !important;
+  margin-top: 5px !important;
+  font-weight: 600 !important;
+}
+
+::v-deep .swal2-html-container, 
+::v-deep .swal2-html-container #swal2-html-container {
+  font-size: 13px !important;
+  margin: 8px 0 !important;
+    z-index: 999 !important; 
+
+}
+
+::v-deep .small-swal-actions button {
+  padding: 5px 15px !important;
+  font-size: 12px !important;
+  border-radius: 4px !important;
+}
+
+::v-deep .swal2-icon {
+  transform: scale(0.7) !important; /* تصغير حجم أيقونة الخطأ المدمجة */
+  margin: 10px auto 5px auto !important;
+}

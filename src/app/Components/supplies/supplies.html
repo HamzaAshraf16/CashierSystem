@@ -1,0 +1,219 @@
+@if(cashier()=="Manager"){
+  <div class="suppliers-page" dir="rtl">
+  <section class="suppliers-hero">
+    <div class="hero-info">
+      <div class="diamond-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+
+      <div>
+        <p>كريستال للأدوات المنزلية</p>
+        <h1>إدارة الموردين</h1>
+        <span>متابعة الموردين، الذمم، المدفوعات، وفواتير الشراء المرتبطة بهم</span>
+      </div>
+    </div>
+
+    <div class="hero-actions">
+      <button class="ghost-btn" (click)="loadData()">
+        <i class="fa-solid fa-rotate-right"></i>
+        تحديث
+      </button>
+
+      <button class="main-btn" (click)="openCreateSupplier()">
+        <i class="fa-solid fa-plus"></i>
+        مورد جديد
+      </button>
+    </div>
+  </section>
+
+  <section class="supplier-stats">
+    <article class="dark-stat">
+      <span>إجمالي ذمم الموردين</span>
+      <strong>{{ totalOwed() | currency:' EGP ':'symbol':'1.0-0' }}</strong>
+      <small>المبالغ المتبقية للموردين</small>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-truck-field"></i>
+      <span>عدد الموردين</span>
+      <strong>{{ totalSuppliers() }}</strong>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-circle-check"></i>
+      <span>موردون نشطون</span>
+      <strong>{{ activeSuppliers() }}</strong>
+    </article>
+
+    <article>
+      <i class="fa-solid fa-money-bill-wave"></i>
+      <span>إجمالي المدفوعات</span>
+      <strong>{{ totalPaid() | currency:' EGP ':'symbol':'1.0-0' }}</strong>
+    </article>
+  </section>
+
+  <section class="supplier-tools">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input
+        type="text"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)"
+        placeholder="ابحث باسم المورد، الهاتف، العنوان، أو الرقم الضريبي..."
+      />
+    </div>
+
+    <div class="status-tabs">
+      <button [class.active]="status() === 'all'" (click)="setStatus('all')">الكل</button>
+      <button [class.active]="status() === 'active'" (click)="setStatus('active')">نشط</button>
+      <button [class.active]="status() === 'inactive'" (click)="setStatus('inactive')">غير نشط</button>
+      <button [class.active]="status() === 'owed'" (click)="setStatus('owed')">عليه ذمة</button>
+    </div>
+  </section>
+
+  <section class="suppliers-layout">
+    <aside class="payments-panel">
+      <div class="panel-head">
+        <h2>آخر المدفوعات</h2>
+        <span>مدفوعات الموردين الأخيرة</span>
+      </div>
+
+      <div class="payments-list">
+        @for (payment of payments() | paginate: { itemsPerPage: 5, currentPage: paymentPage, id: 'payments-pagination'}   ; track trackPayment($index, payment)) {
+          <article class="payment-item">
+            <div class="payment-icon">
+              <i class="fa-solid fa-arrow-up"></i>
+            </div>
+
+            <div>
+              <h3>{{ payment.supplierName }}</h3>
+              <p>{{ payment.notes }}</p>
+
+              <div class="payment-meta">
+                <span>{{ payment.accountName }}</span>
+                <span>{{ payment.paymentDate | date:'yyyy/MM/dd' }}</span>
+              </div>
+            </div>
+
+            <strong>{{ payment.amount | currency:' EGP ':'symbol':'1.0-0' }}</strong>
+          </article>
+        }
+
+        @if (!payments().length) {
+          <div class="empty-box">
+            <i class="fa-regular fa-folder-open"></i>
+            <span>لا توجد مدفوعات بعد</span>
+          </div>
+        }
+      </div>
+          <div class="mt-4 pagination-container text-center">
+      <pagination-controls
+        (pageChange)="paymentPage = $event"
+          id="payments-pagination"
+
+        previousLabel="السابق"
+        nextLabel="التالي"
+        screenReaderPaginationLabel="التنقل بين الصفحات"
+        screenReaderPageLabel="صفحة"
+        screenReaderCurrentLabel="أنت في الصفحة الحالية">
+      </pagination-controls>
+    </div>
+    </aside>
+
+    <main class="suppliers-section">
+      <div class="section-head">
+        <div>
+          <h2>قائمة الموردين</h2>
+          <p>عرض وإدارة بيانات الموردين وحالة الذمم</p>
+        </div>
+
+        @if (isLoading()) {
+          <span class="loading-chip">جاري التحميل...</span>
+        }
+      </div>
+
+      <div class="suppliers-grid">
+        @for (supplier of filteredSuppliers()| paginate: { itemsPerPage: 4, currentPage: currentPage} ; track trackSupplier($index, supplier)) {
+          <article class="supplier-card" [class.inactive]="!supplier.isActive" [class.owed]="supplier.totalOwed > 0">
+            <div class="supplier-top">
+              <div class="supplier-icon">
+                <i class="fa-solid fa-truck-field"></i>
+              </div>
+
+              @if (supplier.isActive) {
+                <span class="status active">نشط</span>
+              } @else {
+                <span class="status disabled">غير نشط</span>
+              }
+            </div>
+
+            <h3>{{ supplier.name }}</h3>
+
+            <div class="supplier-contact">
+              <span><i class="fa-solid fa-phone"></i> {{ supplier.phoneNumber || 'لا يوجد هاتف' }}</span>
+              <span><i class="fa-solid fa-location-dot"></i> {{ supplier.address || 'لا يوجد عنوان' }}</span>
+            </div>
+
+            <div class="owed-box">
+              <span>الذمة الحالية</span>
+              <strong [class.danger]="supplier.totalOwed > 0">
+                {{ supplier.totalOwed | currency:' EGP ':'symbol':'1.0-0' }}
+              </strong>
+            </div>
+
+            <div class="supplier-details">
+              <div>
+                <span>الرقم الضريبي</span>
+                <strong>{{ supplier.taxNumber || 'غير محدد' }}</strong>
+              </div>
+
+              <div>
+                <span>تاريخ الإضافة</span>
+                <strong>{{ supplier.createdAt | date:'yyyy/MM/dd' }}</strong>
+              </div>
+            </div>
+
+            <div class="card-actions">
+              <button title="عرض"><i class="fa-solid fa-eye"></i></button>
+              <button title="تعديل" (click)="openEditModal(supplier)"><i class="fa-solid fa-pen"></i></button>
+              <button title="مدفوعات" (click)="openPayment(supplier.supplyId, supplier.name)"><i class="fa-solid fa-money-bill-wave"></i></button>
+            </div>
+          </article>
+        }
+@empty {
+  <div class="empty-state">
+            <i class="fa-regular fa-folder-open"></i>
+            <h3>لا توجد نتائج</h3>
+            <p>جرّب تغيير كلمات البحث أو الفلتر المحدد</p>
+          </div>
+}
+  
+     <app-supply-modal
+  [isCreateModalOpen]="isCreateModalOpen()"
+  [isPaymentModalOpen]="isPaymentModalOpen()"
+  [selectedSupplierId]="selectedSupplierId()"
+  [selectedSupplierName]="selectedSupplierName()"
+  [isEditMode]="isEditMode()"              
+  [supplierData]="selectedSupplierData()"  
+  (closeCreateModal)="isCreateModalOpen.set(false)"
+  (closePaymentModal)="isPaymentModalOpen.set(false)"
+  (onOperationSuccess)="refreshTable()"
+>
+</app-supply-modal>
+      </div>
+         <div class="mt-4 pagination-container text-center">
+      <pagination-controls
+        (pageChange)="currentPage = $event"
+        previousLabel="السابق"
+        nextLabel="التالي"
+        screenReaderPaginationLabel="التنقل بين الصفحات"
+        screenReaderPageLabel="صفحة"
+        screenReaderCurrentLabel="أنت في الصفحة الحالية">
+      </pagination-controls>
+    </div> 
+    </main>
+  
+  </section>
+ 
+</div>
+}

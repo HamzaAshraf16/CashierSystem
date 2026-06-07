@@ -1,0 +1,465 @@
+@if(cashier()=='Manager'){
+<div class="dashboard-root" dir="rtl">
+  @if (isLoading()) {
+    <div class="loading-overlay">
+      <div class="loading-content">
+        <div class="loading-logo">
+          <i class="bi bi-grid-3x3-gap-fill"></i>
+        </div>
+        <div class="loading-spinner">
+          <div class="spinner-ring"></div>
+          <div class="spinner-ring spinner-ring--delay"></div>
+        </div>
+        <p class="loading-text">جاري تحميل لوحة التحكم...</p>
+      </div>
+    </div>
+  }
+
+  <main class="main-content">
+    
+
+    <section class="hero-section">
+      <div class="hero-card premium-glass">
+        <div class="hero-bg-orbs">
+          <div class="orb orb-1"></div>
+          <div class="orb orb-2"></div>
+          <div class="orb orb-3"></div>
+        </div>
+       <div class="hero-content">
+  <!-- الجانب الأيمن: النص والشعار -->
+  <div class="hero-text">
+    <div class="hero-badge">
+      <span class="badge-dot"></span>
+      <span>نظام إدارة متكامل — نشط</span>
+    </div>
+    <h2 class="hero-title text-white">إدارة كريستال للأدوات المنزلية</h2>
+    <p class="hero-subtitle">
+      لوحة تحليلات الأعمال الشاملة والذكية — بيانات حية ومحدثة لحظياً
+    </p>
+  </div>
+  <div class="hero-stats-container">
+    <div class="hero-stat-box">
+      <span class="hero-stat-label">إجمالي مبيعات</span>
+      <span class="hero-stat-value core-black">{{ formatCurrency(totalSales()) }}</span>
+    </div>
+    <div class="hero-stat-divider"></div>
+    
+    <div class="hero-stat-box">
+      <span class="hero-stat-label">صافي الربح</span>
+      <span class="hero-stat-value core-black">{{ formatCurrency(netProfit()) }}</span>
+    </div>
+    <div class="hero-stat-divider"></div>
+    
+    <div class="hero-stat-box">
+      <span class="hero-stat-label">إجمالي العملاء</span>
+      <span class="hero-stat-value core-black">{{ totalCustomers() }}</span>
+    </div>
+    <div class="hero-stat-divider"></div>
+    
+    <div class="hero-stat-box">
+      <span class="hero-stat-label">إجمالي الأرصدة</span>
+      <span class="hero-stat-value core-black">{{ formatCurrency(totalCashInAccounts()) }}</span>
+    </div>
+  </div>
+</div>
+      </div>
+    </section>
+
+    <section class="section-wrapper">
+      <div class="section-header-panel">
+        <div class="section-title-group">
+          <div class="section-icon-container"><i class="bi bi-speedometer2"></i></div>
+          <div>
+            <h3 class="section-title-text">مؤشرات الأداء الرئيسية</h3>
+            <p class="section-subtitle-text">ملخص الأداء المالي والتشغيلي الحالي ومقارنته بالفترات السابقة</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="kpi-dashboard-grid">
+        @for (card of kpiCards(); track $index) {
+          <div class="kpi-premium-card">
+            <div class="kpi-card-header-row">
+              <div class="kpi-icon-wrapper" [style.background]="card.gradient">
+                <i class="bi" [class]="card.icon"></i>
+              </div>
+              <div class="kpi-trend-pill" [class.trend-up]="card.trend > 0" [class.trend-down]="card.trend < 0">
+                @if (card.trend > 0) {
+                  <i class="bi bi-arrow-up-short"></i>
+                  <span>{{ card.trend }}%</span>
+                } @else if (card.trend < 0) {
+                  <i class="bi bi-arrow-down-short"></i>
+                  <span>{{ Math.abs(card.trend) }}%</span>
+                } @else {
+                  <i class="bi bi-dash"></i>
+                  <span>ثابت</span>
+                }
+              </div>
+            </div>
+            <div class="kpi-meta-body">
+              <div class="kpi-display-value">{{ card.value }}</div>
+              <div class="kpi-display-title">{{ card.title }}</div>
+              <div class="kpi-display-subtitle">{{ card.subtitle }}</div>
+            </div>
+            <div class="kpi-glow-layer" [style.background]="card.gradient"></div>
+          </div>
+        }
+      </div>
+    </section>
+
+    <section class="section-wrapper">
+      <div class="section-header-panel">
+        <div class="section-title-group">
+          <div class="section-icon-container"><i class="bi bi-bar-chart-line"></i></div>
+          <div>
+            <h3 class="section-title-text">التحليلات والمخططات الشهرية</h3>
+            <p class="section-subtitle-text">مراقبة اتجاهات المبيعات، تكلفة المشتريات، وهيكل توزيع الأرباح</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="charts-enterprise-grid">
+        <div class="chart-enterprise-card chart-wide" aria-label="مخطط المبيعات مقابل المشتريات">
+          <div class="chart-card-header-row">
+            <h4 class="chart-card-title">تحليل المبيعات والمشتريات المتراكم</h4>
+            <div class="chart-custom-legend">
+              <div class="legend-item-group">
+                <span class="legend-dot-indicator indicator-emerald"></span>
+                <span>المبيعات</span>
+              </div>
+              <div class="legend-item-group">
+                <span class="legend-dot-indicator indicator-amber"></span>
+                <span>المشتريات</span>
+              </div>
+            </div>
+          </div>
+          <div class="bar-chart-viewport">
+            @if (monthlyChartData().length === 0) {
+              <div class="chart-fallback-empty">
+                <i class="bi bi-bar-chart-inner"></i>
+                <p>لا توجد بيانات شهرية متاحة حالياً</p>
+              </div>
+            } @else {
+              <div class="enterprise-bar-chart">
+                @for (month of monthlyChartData(); track month.month) {
+                  <div class="enterprise-bar-group">
+                    <div class="dual-bars-container">
+                      <div
+                        class="enterprise-bar bar-type-sales"
+                        [style.height.%]="getBarHeight(month.totalSales)"
+                        [title]="month.monthName + ': ' + formatFullCurrency(month.totalSales)"
+                      >
+                        <div class="bar-floating-tooltip">{{ formatCurrency(month.totalSales) }}</div>
+                      </div>
+                      <div
+                        class="enterprise-bar bar-type-cost"
+                        [style.height.%]="getBarHeight(month.totalCost)"
+                        [title]="month.monthName + ': ' + formatFullCurrency(month.totalCost)"
+                      >
+                        <div class="bar-floating-tooltip">{{ formatCurrency(month.totalCost) }}</div>
+                      </div>
+                    </div>
+                    <span class="enterprise-bar-label">{{ month.monthName }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="chart-enterprise-card">
+          <div class="chart-card-header-row">
+            <h4 class="chart-card-title">اتجاه الأرباح الصافية</h4>
+          </div>
+          <div class="bar-chart-viewport">
+            @if (monthlyChartData().length === 0) {
+              <div class="chart-fallback-empty">
+                <i class="bi bi-graph-up-arrow"></i>
+                <p>لا توجد بيانات متاحة</p>
+              </div>
+            } @else {
+              <div class="profit-enterprise-bars">
+                @for (month of monthlyChartData(); track month.month) {
+                  <div class="profit-enterprise-group">
+                    <div class="profit-bar-track-container">
+                      <div
+                        class="profit-dynamic-bar"
+                        [style.height.%]="getBarHeight(Math.abs(month.netProfit))"
+                        [style.background]="getProfitBarColor(month.netProfit)"
+                      >
+                        <div class="profit-floating-tooltip" [class.negative-tooltip]="month.netProfit < 0">
+                          {{ month.netProfit >= 0 ? '+' : '-' }}{{ formatCurrency(Math.abs(month.netProfit)) }}
+                        </div>
+                      </div>
+                    </div>
+                    <span class="enterprise-bar-label">{{ month.monthName }}</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="chart-enterprise-card">
+          <div class="chart-card-header-row">
+            <h4 class="chart-card-title">توزيع وهيكل الإيرادات</h4>
+          </div>
+          <div class="donut-viewport-layout">
+            <div class="donut-visualization-ring">
+              <div class="donut-css"
+                [style.--profit-pct]="profitPct() + '%'"
+                [style.--expense-pct]="expensePct() + '%'">
+              </div>
+              <div class="donut-inner-content">
+                <span class="donut-percentage-display">{{ profitPct() }}%</span>
+                <span class="donut-percentage-label">هامش الربح</span>
+              </div>
+            </div>
+            <div class="donut-legend-list-container">
+              <div class="donut-legend-row-item">
+                <div class="donut-legend-label-side">
+                  <span class="legend-dot-indicator indicator-emerald"></span>
+                  <span class="legend-label-text">الربح الإجمالي</span>
+                </div>
+                <span class="legend-value-text">{{ formatCurrency(grossProfit()) }}</span>
+              </div>
+              <div class="donut-legend-row-item">
+                <div class="donut-legend-label-side">
+                  <span class="legend-dot-indicator indicator-amber"></span>
+                  <span class="legend-label-text">المصروفات العامة</span>
+                </div>
+                <span class="legend-value-text">{{ formatCurrency(totalExpenses()) }}</span>
+              </div>
+              <div class="donut-legend-row-item">
+                <div class="donut-legend-label-side">
+                  <span class="legend-dot-indicator" style="background:#EF4444"></span>
+                  <span class="legend-label-text">تكلفة البضاعة المباعة</span>
+                </div>
+                <span class="legend-value-text">{{ formatCurrency(totalPurchases()) }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrapper">
+      <div class="two-column-split-grid">
+        <div class="inner-split-card">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-wallet2"></i></div>
+            <div>
+              <h4 class="split-card-main-title">الأرصدة والحسابات المالية</h4>
+              <p class="split-card-sub-title">توزيع وإجمالي السيولة النقدية المتاحة عبر الحسابات المختلفة</p>
+            </div>
+          </div>
+          <div class="liquid-total-display-box">
+            <span class="liquid-total-value">{{ formatFullCurrency(totalCashInAccounts()) }}</span>
+            <span class="liquid-total-label">إجمالي السيولة النقدية بالأرصدة</span>
+          </div>
+          <div class="interactive-accounts-list">
+            @for (acc of accountBreakdown(); track acc.id) {
+              <div class="account-row-item">
+                <div class="account-type-icon-wrapper" [class]="'acc-' + acc.type.toLowerCase()">
+                  <i class="bi" [class]="getAccountTypeIcon(acc.type)"></i>
+                </div>
+                <div class="account-meta-details">
+                  <span class="account-profile-name">{{ acc.name }}</span>
+                  <span class="account-profile-type-badge">{{ getAccountTypeLabel(acc.type) }}</span>
+                </div>
+                <div class="account-financial-progress-side">
+                  <span class="account-exact-balance">{{ formatFullCurrency(acc.currentBalance) }}</span>
+                  <div class="account-progress-track">
+                    <div class="account-progress-bar-fill" [style.width.%]="getAccountBarWidth(acc.currentBalance)"></div>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="inner-split-card">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-boxes"></i></div>
+            <div>
+              <h4 class="split-card-main-title">تحليل كفاءة وأداء المنتجات</h4>
+              <p class="split-card-sub-title">أعلى المنتجات تحقيقاً للمبيعات والإيرادات الإجمالية</p>
+            </div>
+          </div>
+          <div class="interactive-products-list">
+            @for (product of productStats(); track product.name; let i = $index) {
+              <div class="product-row-item">
+                <div class="product-leaderboard-rank">#{{ i + 1 }}</div>
+                <div class="product-master-info-container">
+                  <div class="product-title-row-flex">
+                    <span class="product-display-name">{{ product.name }}</span>
+                    <span class="product-category-group-tag" [style.background]="getProductGroupColor(product.group) + '1A'" [style.color]="getProductGroupColor(product.group)">
+                      {{ product.group }}
+                    </span>
+                  </div>
+                  <div class="product-revenue-track-bg">
+                    <div class="product-revenue-track-fill" [style.width.%]="getProductBarWidth(product.totalRevenue)" [style.background]="getProductGroupColor(product.group)"></div>
+                  </div>
+                  <div class="product-numerical-summary">
+                    <span class="product-sales-volume-text">{{ product.salesCount }} وحدة مباعة</span>
+                    <span class="product-revenue-volume-text">{{ formatFullCurrency(product.totalRevenue) }}</span>
+                  </div>
+                </div>
+                @if (product.returnCount > 0) {
+                  <div class="product-alert-return-badge">
+                    <i class="bi bi-arrow-counterclockwise"></i>
+                    <span>{{ product.returnCount }} مرتجع</span>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrapper">
+      <div class="two-column-split-grid">
+        <div class="inner-split-card">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-people"></i></div>
+            <div>
+              <h4 class="split-card-main-title">أفضل العملاء نشاطاً</h4>
+              <p class="split-card-sub-title">ترتيب كبار العملاء حسب قيمة المشتريات التراكمية</p>
+            </div>
+          </div>
+          <div class="crm-entities-list-wrapper">
+            @for (customer of topCustomers(); track customer.name; let i = $index) {
+              <div class="crm-entity-row-item">
+                <div class="crm-avatar-sphere" [style.background]="'hsl(' + (i * 60) + ',75%,60%,0.12)'" [style.color]="'hsl(' + (i * 60) + ',85%,65%)'">
+                  {{ customer.name.charAt(0) }}
+                </div>
+                <div class="crm-entity-core-details">
+                  <span class="crm-entity-display-name">{{ customer.name }}</span>
+                  <span class="crm-entity-invoices-counter">{{ customer.invoiceCount }} فاتورة صادرة</span>
+                  <div class="crm-intensity-bar-track">
+                    <div class="crm-intensity-fill fill-customer-type" [style.width.%]="getCustomerBarWidth(customer.totalPurchases)"></div>
+                  </div>
+                </div>
+                <div class="crm-financial-ledger-side">
+                  <span class="crm-ledger-total-amount">{{ formatFullCurrency(customer.totalPurchases) }}</span>
+                  @if (customer.outstanding > 0) {
+                    <span class="crm-ledger-debt-badge">
+                      <i class="bi bi-exclamation-triangle-fill"></i>
+                      <span>مستحق: {{ formatFullCurrency(customer.outstanding) }}</span>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="inner-split-card">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-truck"></i></div>
+            <div>
+              <h4 class="split-card-main-title">شركاء التوريد الاستراتيجيين</h4>
+              <p class="split-card-sub-title">أهم الموردين حسب الحجم الإجمالي للمشتريات والطلبيات الواردة</p>
+            </div>
+          </div>
+          <div class="crm-entities-list-wrapper">
+            @for (supplier of topSuppliers(); track supplier.name; let i = $index) {
+              <div class="crm-entity-row-item">
+                <div class="crm-avatar-sphere" [style.background]="'hsl(' + (i * 45 + 180) + ',75%,60%,0.12)'" [style.color]="'hsl(' + (i * 45 + 180) + ',85%,65%)'">
+                  {{ supplier.name.charAt(0) }}
+                </div>
+                <div class="crm-entity-core-details">
+                  <span class="crm-entity-display-name">{{ supplier.name }}</span>
+                  <span class="crm-entity-invoices-counter">{{ supplier.invoiceCount }} فاتورة واردة</span>
+                  <div class="crm-intensity-bar-track">
+                    <div class="crm-intensity-fill fill-supplier-type" [style.width.%]="getSupplierBarWidth(supplier.totalPurchased)"></div>
+                  </div>
+                </div>
+                <div class="crm-financial-ledger-side">
+                  <span class="crm-ledger-total-amount">{{ formatFullCurrency(supplier.totalPurchased) }}</span>
+                  @if (supplier.outstanding > 0) {
+                    <span class="crm-ledger-debt-badge warning-variant">
+                      <i class="bi bi-clock-history"></i>
+                      <span>آجل: {{ formatFullCurrency(supplier.outstanding) }}</span>
+                    </span>
+                  } @else {
+                    <span class="crm-ledger-settled-badge">
+                      <i class="bi bi-check-circle-fill"></i>
+                      <span>مسدد بالكامل</span>
+                    </span>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section-wrapper">
+      <div class="asymmetric-insights-activity-grid">
+        <div class="inner-split-card insights-master-panel">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-lightbulb"></i></div>
+            <div>
+              <h4 class="split-card-main-title">التنبيهات والمحرك الذكي النظري</h4>
+              <p class="split-card-sub-title">تحليلات تلقائية ومؤشرات صحة الاستقرار التشغيلي والمخزني</p>
+            </div>
+          </div>
+          <div class="enterprise-insights-list">
+            @for (insight of businessInsights(); track $index) {
+              <div
+                class="enterprise-insight-item-box"
+                [style.background]="getInsightBg(insight.type)"
+                [style.borderColor]="getInsightColor(insight.type)"
+              >
+                <div class="insight-icon-pill-avatar" [style.background]="getInsightColor(insight.type) + '1A'" [style.color]="getInsightColor(insight.type)">
+                  <i class="bi" [class]="insight.icon"></i>
+                </div>
+                <div class="insight-textual-description-block">
+                  <span class="insight-headline-title" [style.color]="getInsightColor(insight.type)">{{ insight.title }}</span>
+                  <p class="insight-body-message-paragraph">{{ insight.message }}</p>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="inner-split-card activity-master-panel">
+          <div class="split-card-header-block">
+            <div class="split-card-icon-box"><i class="bi bi-activity"></i></div>
+            <div>
+              <h4 class="split-card-main-title">سجل العمليات والنشاطات الأخيرة</h4>
+              <p class="split-card-sub-title">مراقبة حية متسلسلة زمنياً لأحدث الحركات والقيود المالية الواردة</p>
+            </div>
+          </div>
+          <div class="enterprise-timeline-feed">
+            @for (activity of recentActivities(); track activity.id) {
+              <div class="timeline-activity-item-row">
+                <div class="timeline-node-status-marker" [style.background]="getActivityColor(activity.type) + '1A'" [style.color]="getActivityColor(activity.type)">
+                  <i class="bi" [class]="activity.icon"></i>
+                </div>
+                <div class="timeline-item-meta-info-area">
+                  <span class="timeline-item-main-title">{{ activity.title }}</span>
+                  <span class="timeline-item-secondary-sub">{{ activity.subtitle }}</span>
+                </div>
+                <div class="timeline-item-financial-status-side">
+                  <span class="timeline-item-flow-numeric-value" [style.color]="activity.type === 'payment' || activity.type === 'purchase' ? '#F59E0B' : '#10B981'">
+                    {{ activity.type === 'payment' || activity.type === 'purchase' ? '-' : '+' }}{{ formatFullCurrency(activity.amount) }}
+                  </span>
+                  <span class="timeline-item-status-badge-pill" [class]="'status-key-' + activity.status">
+                    {{ getStatusLabel(activity.status) }}
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+}
+

@@ -1,0 +1,236 @@
+@if(cashier()=="Manager"){
+  <div class="expense-table-page" dir="rtl">
+  <section class="page-top">
+    <div class="title-block">
+      <div class="diamond-logo">
+        <i class="fa-solid fa-gem"></i>
+      </div>
+      <div>
+        <p>كريستال للأدوات المنزلية</p>
+        <h1>إدارة المصروفات والأداء المالي</h1>
+        <span>فلترة المصروفات حسب الشهر أو السنة ومتابعة تأثيرها على الأرباح</span>
+      </div>
+    </div>
+
+    <button class="add-btn" (click)="openAddModal()">
+      <i class="fa-solid fa-plus"></i>
+      إضافة مصروف
+    </button>
+  </section>
+
+  <section class="summary-row">
+    <article>
+      <span>إجمالي المصروفات ({{ filterType() === 'monthly' ? 'خلال الشهر' : 'خلال السنة' }})</span>
+      <strong class="danger">{{ totalExpensesSum() | currency:' EGP ':'symbol':'1.0-0' }}</strong>
+    </article>
+
+    <article>
+      <span>صافي الربح بعد المصروفات</span>
+      <strong [style.color]="netProfitSum() >= 0 ? '#16a34a' : '#dc2626'">
+        {{ netProfitSum() | currency:' EGP ':'symbol':'1.0-0' }}
+      </strong>
+    </article>
+
+    <article>
+      <span>عدد العمليات</span>
+      <strong>{{ operationsCount() }}</strong>
+    </article>
+
+    <article>
+      <span>نوع العرض الحالي</span>
+      <strong style="color: #3b82f6;">{{ filterType() === 'monthly' ? 'تقرير شهري تفصيلي' : 'تحليل سنوي تجميعي' }}</strong>
+    </article>
+  </section>
+
+  <section class="filter-panel">
+    <div class="search-box">
+      <i class="fa-solid fa-magnifying-glass"></i>
+      <input type="text" (input)="onSearch($event)" placeholder="بحث باسم المصروف، النوع، الحساب أو الملاحظات..." />
+    </div>
+
+    <div class="date-filters">
+      <div class="segmented">
+        <button [class.active]="filterType() === 'monthly'" (click)="setFilterType('monthly')">شهري</button>
+        <button [class.active]="filterType() === 'yearly'" (click)="setFilterType('yearly')">سنوي</button>
+      </div>
+
+      @if (filterType() === 'monthly') {
+        <select (change)="onMonthChange($event)" [value]="selectedMonth()">
+          <option value="1">يناير</option>
+          <option value="2">فبراير</option>
+          <option value="3">مارس</option>
+          <option value="4">أبريل</option>
+          <option value="5">مايو</option>
+          <option value="6">يونيو</option>
+          <option value="7">يوليو</option>
+          <option value="8">أغسطس</option>
+          <option value="9">سبتمبر</option>
+          <option value="10">أكتوبر</option>
+          <option value="11">نوفمبر</option>
+          <option value="12">ديسمبر</option>
+        </select>
+      }
+
+      <select (change)="onYearChange($event)" [value]="selectedYear()">
+        <option value="2026">2026</option>
+        <option value="2025">2025</option>
+        <option value="2024">2024</option>
+      </select>
+
+      <button class="export-btn" title="تصدير التقارير" (click)="exportToExcel()">
+        <i class="fa-solid fa-file-export"></i>
+      </button>
+    </div>
+  </section>
+
+  <section class="table-card">
+    <div class="table-head">
+      <div>
+        <h2>{{ filterType() === 'monthly' ? 'سجل المصروفات التفصيلي لشهر ' + selectedMonth() : 'جدول الأداء المالي والربحية السنوي' }}</h2>
+        <p>المصروفات والأرباح المعروضة حقيقية ومسحوبة بدقة من الأنظمة المخزنية والمالية</p>
+      </div>
+
+      <button class="refresh-btn" (click)="loadData()" title="تحديث البيانات">
+        <i class="fa-solid fa-rotate-right"></i>
+      </button>
+    </div>
+
+    <div class="table-wrap">
+      @if (filterType() === 'monthly') {
+        <table>
+          <thead>
+            <tr>
+              <th>اسم المصروف</th>
+              <th>النوع</th>
+              <th class="text-center">المبلغ</th>
+              <th>الحساب المالي</th>
+              <th>التاريخ</th>
+              <th>الملاحظات</th>
+              <th class="text-center">إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (expense of filteredExpenses(); track expense.id; let i = $index) {
+              <tr>
+                <td>
+                  <div class="expense-name">
+                    <div class="expense-icon"><i class="fa-solid fa-receipt"></i></div>
+                    <span>{{ expense.name }}</span>
+                  </div>
+                </td>
+                <td class="ps-0"><span class="type-chip">{{ expense.type }}</span></td>
+                <td class="money danger">{{ expense.amount | currency:' EGP ':'symbol':'1.0-0' }}</td>
+                <td>{{ expense.accountName || 'الخزينة الرئيسية' }}</td>
+                <td>{{ expense.date | date:'yyyy/MM/dd' }}</td>
+                <td class="notes-cell" [title]="expense.notes">
+                  {{ expense.notes || 'لا توجد ملاحظات' }}
+                </td>
+                <td>
+                  <div class="actions  justify-content-center align-items-center">
+                    <button title="تعديل" (click)="openEditModal(expense)"><i class="fa-solid fa-pen"></i></button>
+                    <button class="delete-btn" title="حذف" (click)="DeleteExpense(expense.id)"><i class="fa-solid fa-trash"></i></button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="8" style="text-align: center; color: #74747c; padding: 32px; font-size: 1.1rem;">
+                  <i class="fa-solid fa-folder-open" style="font-size: 2rem; display: block; margin-bottom: 8px; color: #cbd5e1;"></i>
+                  لا توجد حركات مصروفات تفصيلية مسجلة في هذا الشهر.
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+
+      @else {
+        <table>
+          <thead>
+            <tr>
+              <th>الشهر</th>
+              <th class="text-center">إجمالي مصروفات الشهر</th>
+              <th class="text-center">عدد العمليات</th>
+              <th class="text-center">صافي ربح الشهر الفعلي</th>
+              <th class="text-center">حالة أرباح الشهر</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of yearlySummary(); track row.monthIndex) {
+              <tr [style.background]="row.totalExpenses > 0 ? '#fdfdfd' : 'transparent'">
+                <td class="row-id" style="font-weight: 800; color: #050505;">{{ row.monthName }}</td>
+                <td class="money danger text-center" style="font-weight: 800;">
+                  {{ row.totalExpenses | currency:' EGP ':'symbol':'1.0-0' }}
+                </td>
+                <td class="text-center">
+                  <span class="type-chip" [style.background]="row.operationsCount > 0 ? '#e0f2fe' : '#f0f0f1'" [style.color]="row.operationsCount > 0 ? '#0369a1' : '#74747c'">
+                    {{ row.operationsCount }} عمليات
+                  </span>
+                </td>
+                <td class="money text-center" style="font-weight: 800;" [style.color]="row.netProfit >= 0 ? '#16a34a' : '#dc2626'">
+                  {{ row.netProfit | currency:' EGP ':'symbol':'1.0-0' }}
+                </td>
+                <td class="text-center">
+                  @if (row.netProfit > 0) {
+                    <span class="type-chip" style="background: #dcfce7; color: #16a34a; padding: 4px 10px; font-weight: bold;">
+                      أرباح مستقرة <i class="fa-solid fa-arrow-up" style="margin-right: 4px;"></i>
+                    </span>
+                  } @else if (row.netProfit < 0) {
+                    <span class="type-chip" style="background: #fee2e2; color: #dc2626; padding: 4px 10px; font-weight: bold;">
+                      عجز مالي <i class="fa-solid fa-arrow-down" style="margin-right: 4px;"></i>
+                    </span>
+                  } @else {
+                    <span class="type-chip" style="background: #f1f5f9; color: #64748b; padding: 4px 10px;">
+                      متوازن / لا توجد حركة
+                    </span>
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+
+    <div class="mobile-list">
+      @if (filterType() === 'monthly') {
+        @for (expense of filteredExpenses(); track expense.id) {
+          <article class="expense-mobile-card" style="margin-bottom: 12px; background: white; padding: 12px; border-radius: 6px;">
+            <div class="mobile-top">
+              <strong>{{ expense.name }}</strong>
+              <span class="danger">{{ expense.amount | currency:' EGP ':'symbol':'1.0-0' }}</span>
+            </div>
+            <p>{{ expense.type }} · {{ expense.accountName }}</p>
+            <small>{{ expense.date | date:'yyyy/MM/dd' }}</small>
+            @if (expense.notes) {
+              <div class="mobile-note">{{ expense.notes }}</div>
+            }
+          </article>
+        } @empty {
+          <div style="text-align: center; color: #74747c; padding: 20px;">لا توجد مصروفات لهذا الشهر</div>
+        }
+      } @else {
+        @for (row of yearlySummary(); track row.monthIndex) {
+          @if (row.totalExpenses > 0 || row.netProfit !== 0) {
+            <article class="expense-mobile-card" style="margin-bottom: 12px; border-right: 4px solid #3b82f6; background: white; padding: 12px; border-radius: 6px;">
+              <div class="mobile-top">
+                <strong>شهر {{ row.monthName }}</strong>
+                <span [style.color]="row.netProfit >= 0 ? '#16a34a' : '#dc2626'">الصافي: {{ row.netProfit | currency:' EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+              <p>إجمالي المصروفات: <span class="danger">{{ row.totalExpenses | currency:' EGP ':'symbol':'1.0-0' }}</span></p>
+              <small>عدد العمليات: {{ row.operationsCount }}</small>
+            </article>
+          }
+        }
+      }
+    </div>
+    <app-expense-modal
+  [(isOpen)]="isEditModalOpen"
+  [isEditMode]="isEditMode()" [expenseData]="selectedExpenseToEdit()"
+  [accountsList]="accountsList()"
+  (save)="handleExpenseSaved()"
+>
+</app-expense-modal>
+  </section>
+</div>
+}

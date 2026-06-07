@@ -1,0 +1,710 @@
+@if(cashier()=="Manager"){
+  <form class="crystal-app-form" dir="rtl" [formGroup]="purchaseForm" (ngSubmit)="submit()">
+  <section class="page-container">
+    
+    <header class="main-page-header">
+      <div class="header-branding-group">
+        <div class="app-logo-box">
+          <i class="fa-regular fa-gem"></i>
+        </div>
+        <div class="header-text-block">
+          <p class="company-sub-title">كريستال للأدوات المنزلية</p>
+          <h1 class="page-main-title">فاتورة شراء من مورد</h1>
+          <span class="page-description">إدارة عمليات شراء المنتجات.</span>
+        </div>
+      </div>
+
+      <div class="dashboard-kpi-row">
+        <div class="kpi-stat-card">
+          <div class="kpi-icon-circle"><i class="fa-solid fa-boxes-stacked"></i></div>
+          <div class="kpi-text-content">
+            <span class="kpi-text-label">عدد الأصناف</span>
+            <strong class="kpi-text-value">{{ itemsFormArray.controls.length }}</strong>
+          </div>
+        </div>
+
+        <div class="kpi-stat-card">
+          <div class="kpi-icon-circle">
+            @if (purchaseForm.controls.paymentMode.value === 'Cash') { <i class="fa-solid fa-money-bill-wave"></i> }
+            @else if (purchaseForm.controls.paymentMode.value === 'Credit') { <i class="fa-solid fa-credit-card"></i> }
+            @else { <i class="fa-solid fa-business-time"></i> }
+          </div>
+          <div class="kpi-text-content">
+            <span class="kpi-text-label">طريقة الدفع</span>
+            <strong class="kpi-text-value">
+              {{ purchaseForm.controls.paymentMode.value === 'Cash' ? 'نقدي الكامل' : 
+                 purchaseForm.controls.paymentMode.value === 'Credit' ? 'تحويل بنكي' : 'جزئي / آجل' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="kpi-stat-card total-highlight-card">
+          <div class="kpi-icon-circle"><i class="fa-solid fa-wallet"></i></div>
+          <div class="kpi-text-content">
+            <span class="kpi-text-label">الصافي الإجمالي</span>
+            <strong class="kpi-text-value text-success">{{ netTotal() | currency:'EGP ':'symbol':'1.0-0' }}</strong>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    @if (errors().length) {
+      <section class="system-errors-container">
+        @for (error of errors(); track error) {
+          <div class="error-item-row">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            {{ error }}
+          </div>
+        }
+      </section>
+    }
+
+    <div class="workspace-main-grid">
+      
+      <div class="workspace-right-column">
+        
+        <section class="content-white-card">
+          <div class="section-title-wrapper">
+            <span class="number-badge">1</span>
+            <h2 class="section-main-heading">بيانات المورد </h2>
+          </div>
+
+          <div class="toggle-switch-buttons">
+            <button type="button" [class.is-active]="purchaseForm.controls.supplierMode.value === 'existing'" (click)="setSupplierMode('existing')">
+              <i class="fa-solid fa-address-book"></i> مورد مسجل بالنظام
+            </button>
+            <button type="button" [class.is-active]="purchaseForm.controls.supplierMode.value === 'new'" (click)="setSupplierMode('new')">
+              <i class="fa-solid fa-user-plus"></i>   مورد جديد
+            </button>
+          </div>
+
+         @if (purchaseForm.controls.supplierMode.value === 'existing') {
+  <div class="form-field-row full-width">
+    <label class="input-wrapper-label">
+      <span class="field-label-text">اختر المورد *</span>
+      <div class="input-icon-container datalist-input-box">
+        <i class="fa-solid fa-handshake input-leading-icon"></i>
+        <input
+          type="text"
+          [value]="getSupplierSearchText(purchaseForm.get('selectedSupplierId')?.value)"
+          (change)="onSupplierSelected($event)"
+          placeholder="ابحث باسم المورد هنا..."
+          list="supplier-list"
+          class="custom-select-element"
+          [style.border-color]="purchaseForm.get('selectedSupplierId')?.touched && purchaseForm.get('selectedSupplierId')?.invalid ? '#dc3545' : ''"
+        />
+        
+        <datalist id="supplier-list">
+          @for (supplier of suppliers(); track supplier.supplyId) {
+            <option [value]="supplier.name"></option>
+          }
+        </datalist>
+      </div>
+      
+      @if (purchaseForm.get('selectedSupplierId')?.touched && purchaseForm.get('selectedSupplierId')?.invalid) {
+        <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">
+          يرجى اختيار المورد من القائمة
+        </span>
+      }
+    </label>
+  </div>
+} @else {
+            <div class="fields-multi-grid" formGroupName="newSupplier">
+              <label class="input-wrapper-label">
+                <span class="field-label-text">اسم الشركة / المورد *</span>
+                <input formControlName="name" placeholder="اسم المورد التجاري الكامل" class="custom-input-element" />
+                @if (purchaseForm.get('newSupplier.name')?.touched && purchaseForm.get('newSupplier.name')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">اسم المورد مطلوب</span>
+                }
+              </label>
+
+              <label class="input-wrapper-label">
+                <span class="field-label-text">رقم الهاتف </span>
+                <input formControlName="phoneNumber" placeholder="01XXXXXXXXX" class="custom-input-element" />
+                @if (purchaseForm.get('newSupplier.phoneNumber')?.touched && purchaseForm.get('newSupplier.phoneNumber')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">رقم الهاتف غير صحيح</span>
+                }
+              </label>
+
+              <label class="input-wrapper-label">
+                <span class="field-label-text">العنوان</span>
+                <input formControlName="address" placeholder="المحافظة، المدينة، الشارع" class="custom-input-element" />
+                @if (purchaseForm.get('newSupplier.address')?.touched && purchaseForm.get('newSupplier.address')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى إدخال عنوان صحيح</span>
+                }
+              </label>
+
+              <label class="input-wrapper-label">
+                <span class="field-label-text">الرقم الضريبي</span>
+                <input formControlName="taxNumber" placeholder="الرقم الضريبي الموحد" class="custom-input-element" />
+                @if (purchaseForm.get('newSupplier.taxNumber')?.touched && purchaseForm.get('newSupplier.taxNumber')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الرقم الضريبي غير صحيح</span>
+                }
+              </label>
+            </div>
+          }
+        </section>
+
+        <section class="items-card-container">
+          <div class="items-sticky-header">
+            <div class="section-title-wrapper">
+              <span class="number-badge">2</span>
+              <div>
+                <h2 class="section-main-heading">بيانات المنتجات</h2>
+                <p class="section-sub-heading">إدخال المنتجات </p>
+              </div>
+            </div>
+
+            <button class="add-new-row-btn" type="button" (click)="addRow()">
+              <i class="fa-solid fa-plus"></i>
+              إدراج صنف جديد 
+            </button>
+          </div>
+
+          <div class="items-form-array-stack" formArrayName="items">
+            @for (itemGroup of itemsFormArray.controls; track $index; let i = $index) {
+              <article class="bill-item-row-card" [formGroupName]="i">
+                
+                <div class="row-meta-top-bar">
+                  <div class="item-index-badge">#{{ i + 1 }}</div>
+
+                  <div class="row-selectors-group">
+                    <label class="inline-label-layout">
+                      <span class="inline-label-text">طبيعة المنتج</span>
+                      <select formControlName="mode" (change)="setItemMode(i, $any($event.target).value)" class="custom-select-element compact-size">
+                        <option value="existing">مخزن مسبقاً</option>
+                        <option value="new">🆕 صنف  جديد</option>
+                      </select>
+                    </label>
+
+                    <label class="inline-label-layout">
+                      <span class="inline-label-text">وحدة التعبئة</span>
+                      <select formControlName="unitType" (change)="onUnitTypeChanged(i)" class="custom-select-element compact-size">
+                        <option value="MainUnit">الوحدة الرئيسية</option>
+                        <option value="SubUnit"> الوحدة الفرعية</option>
+                      </select>
+                    </label>
+
+                    <div class="unit-badge-pill">
+                      <i class="fa-solid fa-tag"></i> {{ getProductUnitLabel(i) }}
+                    </div>
+                  </div>
+
+                  <button class="remove-row-btn" type="button" (click)="removeRow(i)" title="حذف هذا السطر من الفاتورة">
+                    <i class="fa-solid fa-trash-can"></i>
+                  </button>
+                </div>
+
+                @if (itemGroup.get('mode')?.value === 'existing') {
+                  <div class="product-search-lane">
+                    <label class="input-wrapper-label">
+                      <span class="field-label-text">البحث عن المنتج </span>
+                      <div class="input-icon-container">
+                        <i class="fa-solid fa-magnifying-glass input-leading-icon"></i>
+                        <input
+                          type="text"
+                          formControlName="productName"
+                          [attr.list]="'product-list-' + i"
+                          (change)="onProductSelected($event, i)"
+                          placeholder="اكتب اسم المنتج، الباركود، أو كود المنتج..."
+                          class="custom-input-element"
+                        />
+                      </div>
+
+                      <datalist [id]="'product-list-' + i">
+                        @for (product of products(); track product.id) {
+                          <option [value]="product.name"></option>
+                        }
+                      </datalist>
+                      @if (itemGroup.get('productName')?.touched && itemGroup.get('productName')?.invalid) {
+                        <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يجب تحديد منتج مسجل مسبقاً</span>
+                      }
+                    </label>
+                  </div>
+                } @else {
+                  <div class="new-product-sub-form-box" formGroupName="newProduct">
+                    
+                    <div class="sub-form-section">
+                      <h4 class="sub-section-title"><i class="fa-solid fa-circle-info"></i> المعلومات الأساسية للمنتج</h4>
+                      <div class="fields-multi-grid">
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">اسم الصنف الجديد *</span>
+                          <input formControlName="name" placeholder="مثال: طقم أكواب  زجاجي" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.name')?.touched && itemGroup.get('newProduct.name')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">اسم الصنف الجديد مطلوب</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">المجموعة / القسم</span>
+                          <input formControlName="groupName" placeholder="زجاجيات / بلاستيك / أجهزة" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.groupName')?.touched && itemGroup.get('newProduct.groupName')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى تحديد المجموعة</span>
+                          }
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="sub-form-section">
+                      <h4 class="sub-section-title"><i class="fa-solid fa-boxes-packing"></i>وحدات التعبئة والتجزئة</h4>
+                      <div class="fields-multi-grid">
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">اسم الوحدة الرئيسية</span>
+                          <input formControlName="mainUnitName" placeholder="كرتونة، صندوق، دستة" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.mainUnitName')?.touched && itemGroup.get('newProduct.mainUnitName')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الوحدة الرئيسية مطلوبة</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">اسم الوحدة الفرعية</span>
+                          <input formControlName="subUnitName" placeholder="قطعة، طقم مفرد" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.subUnitName')?.touched && itemGroup.get('newProduct.subUnitName')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الوحدة الفرعية مطلوبة</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">عددالوحدات الرئيسية</span>
+                          <input type="number" min="1" formControlName="mainUnits" placeholder="1" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.mainUnits')?.touched && itemGroup.get('newProduct.mainUnits')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الحد الأدنى 1</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">معامل تحويل الفرعي</span>
+                          <input type="number" min="1" formControlName="subUnits" placeholder="12" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.subUnits')?.touched && itemGroup.get('newProduct.subUnits')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الحد الأدنى 1</span>
+                          }
+                        </label>
+                      </div>
+                    </div>
+
+                    <div class="sub-form-section">
+                      <h4 class="sub-section-title"><i class="fa-solid fa-hand-holding-dollar"></i> تسعير البيع المقترح للمستهلك</h4>
+                      <div class="fields-multi-grid">
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">سعر بيع الجملة (للرئيسية)</span>
+                          <input type="number" formControlName="wholesalePricePerMainUnit" placeholder="0.00" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.wholesalePricePerMainUnit')?.touched && itemGroup.get('newProduct.wholesalePricePerMainUnit')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى إدخال سعر صحيح</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">سعر بيع نصف الجملة</span>
+                          <input type="number" formControlName="halfWholesalePricePerMainUnit" placeholder="0.00" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.halfWholesalePricePerMainUnit')?.touched && itemGroup.get('newProduct.halfWholesalePricePerMainUnit')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى إدخال سعر صحيح</span>
+                          }
+                        </label>
+                        <label class="input-wrapper-label">
+                          <span class="field-label-text">سعر بيع القطاعي</span>
+                          <input type="number" formControlName="retailPricePerSubUnit" placeholder="0.00" class="custom-input-element" />
+                          @if (itemGroup.get('newProduct.retailPricePerSubUnit')?.touched && itemGroup.get('newProduct.retailPricePerSubUnit')?.invalid) {
+                            <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى إدخال سعر صحيح</span>
+                          }
+                        </label>
+                        <label class="custom-checkbox-wrapper">
+                          <input type="checkbox" formControlName="allowRetailSale" class="native-checkbox" />
+                          <span class="checkbox-custom-label">إتاحة البيع بالتجزئة</span>
+                        </label>
+                      </div>
+                    </div>
+
+                  </div>
+                }
+
+                <div class="row-pricing-calculation-grid">
+                  <label class="input-wrapper-label amber-highlight-input">
+                    <span class="field-label-text">الكمية</span>
+                    <input type="number" min="1" formControlName="quantity" class="custom-input-element" />
+                    @if (itemGroup.get('quantity')?.touched && itemGroup.get('quantity')?.invalid) {
+                      <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">الكمية يجب أن تكون 1 أو أكثر</span>
+                    }
+                  </label>
+
+                  <label class="input-wrapper-label amber-highlight-input">
+                    <span class="field-label-text">سعر شراء الوحدة</span>
+                    <div class="input-currency-wrapper">
+                      <input type="number" min="0" formControlName="originalUnitPrice" class="custom-input-element" />
+                      <span class="currency-label-suffix">ج.م</span>
+                    </div>
+                    @if (itemGroup.get('originalUnitPrice')?.touched && itemGroup.get('originalUnitPrice')?.invalid) {
+                      <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">السعر مطلوب ولا يمكن أن يكون بالسالب</span>
+                    }
+                  </label>
+
+                  <label class="input-wrapper-label">
+                    <span class="field-label-text">خصم الصنف %</span>
+                    <input type="number" min="0" max="100" formControlName="discountPercentage" class="custom-input-element" />
+                    @if (itemGroup.get('discountPercentage')?.touched && itemGroup.get('discountPercentage')?.invalid) {
+                      <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">النسبة بين 0 و 100</span>
+                    }
+                  </label>
+
+                  <label class="input-wrapper-label">
+                    <span class="field-label-text">خصم مبلغ نقدي</span>
+                    <div class="input-currency-wrapper">
+                      <input type="number" min="0" formControlName="discountAmount" class="custom-input-element" />
+                      <span class="currency-label-suffix">ج.م</span>
+                    </div>
+                    @if (itemGroup.get('discountAmount')?.touched && itemGroup.get('discountAmount')?.invalid) {
+                      <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">القيمة لا يمكن أن تكون بالسالب</span>
+                    }
+                  </label>
+
+                  <div class="calculated-row-total-container">
+                    <span class="row-total-title">إجمالي السطر المالي</span>
+                    <strong class="row-total-value">{{ rowTotal(itemGroup.getRawValue()) | currency:'EGP ':'symbol':'1.0-0' }}</strong>
+                  </div>
+                </div>
+
+              </article>
+            }
+          </div>
+        </section>
+
+        <section class="content-white-card">
+          <div class="section-title-wrapper">
+            <span class="number-badge">3</span>
+            <h2 class="section-main-heading">الخصومات العامة</h2>
+          </div>
+
+          <div class="fields-multi-grid">
+            <label class="input-wrapper-label">
+              <span class="field-label-text">خصم إضافي من المورد</span>
+              <div class="input-currency-wrapper">
+                <input type="number" formControlName="supplierDiscount" placeholder="0.00" class="custom-input-element" />
+                <span class="currency-label-suffix">ج.م</span>
+              </div>
+              @if (purchaseForm.get('supplierDiscount')?.touched && purchaseForm.get('supplierDiscount')?.invalid) {
+                <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">القيمة غير صحيحة</span>
+              }
+            </label>
+
+            <label class="input-wrapper-label">
+              <span class="field-label-text">مصاريف نقل وشحن / تكاليف إضافية</span>
+              <div class="input-currency-wrapper">
+                <input type="number" formControlName="extraExpenses" placeholder="0.00" class="custom-input-element" />
+                <span class="currency-label-suffix">ج.م</span>
+              </div>
+              @if (purchaseForm.get('extraExpenses')?.touched && purchaseForm.get('extraExpenses')?.invalid) {
+                <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">القيمة غير صحيحة</span>
+              }
+            </label>
+          </div>
+
+          <label class="input-wrapper-label full-width-textarea-row">
+            <span class="field-label-text">ملاحظات</span>
+            <textarea rows="3" formControlName="notes" placeholder="اكتب شروط التوريد، حالة استلام البضائع، أو أي ملاحظات حسابية اختيارية هنا..." class="custom-textarea-element"></textarea>
+            @if (purchaseForm.get('notes')?.touched && purchaseForm.get('notes')?.invalid) {
+              <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">خطأ في حقل الملاحظات</span>
+            }
+          </label>
+        </section>
+
+      </div>
+
+      <aside class="workspace-left-sidebar">
+        <div class="sidebar-sticky-wrapper">
+          
+          <div class="sidebar-white-panel">
+            <div class="section-title-wrapper">
+              <span class="number-badge">4</span>
+              <h2 class="section-main-heading">توججه الدفع </h2>
+            </div>
+
+            <div class="sidebar-form-vertical-stack">
+              <label class="input-wrapper-label">
+                <span class="field-label-text">طريقة سداد الفاتورة</span>
+                <div class="input-icon-container">
+                  <i class="fa-solid fa-money-bill-transfer input-leading-icon"></i>
+                  <select formControlName="paymentMode" (change)="setPaymentMode($any($event.target).value)" class="custom-select-element">
+                    <option value="Cash">نقدي كامل (Cash)</option>
+                    <option value="Credit">تحويل بنكي</option>
+                    <option value="Partial">دفع جزئي / آجل </option>
+                  </select>
+                </div>
+                @if (purchaseForm.get('paymentMode')?.touched && purchaseForm.get('paymentMode')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى تحديد طريقة السداد</span>
+                }
+              </label>
+
+              <label class="input-wrapper-label">
+                <span class="field-label-text">الحساب المالي </span>
+                <div class="input-icon-container">
+                  <i class="fa-solid fa-building-columns input-leading-icon"></i>
+                  <select formControlName="accountId" class="custom-select-element">
+                    <option [ngValue]="null">اختر صندوق الدفع المالي...</option>
+                    @for (account of accounts(); track account.id) {
+                      <option [ngValue]="account.id">
+                        {{ account.name }} - {{ account.currentBalance }} ج.م
+                      </option>
+                    }
+                  </select>
+                </div>
+                @if (purchaseForm.get('accountId')?.touched && purchaseForm.get('accountId')?.invalid) {
+                  <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">يرجى تحديد الحساب المالي الخزنة</span>
+                }
+              </label>
+
+              @if (purchaseForm.controls.paymentMode.value === 'Partial') {
+                <label class="input-wrapper-label red-highlight-input">
+                  <span class="field-label-text">المبلغ المدفوع*</span>
+                  <div class="input-currency-wrapper">
+                    <input type="number" formControlName="paidAmountInput" placeholder="0.00" class="custom-input-element" />
+                    <span class="currency-label-suffix">ج.م</span>
+                  </div>
+                  @if (purchaseForm.get('paidAmountInput')?.touched && purchaseForm.get('paidAmountInput')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">المبلغ المدفوع مطلوب ولا يمكن تجاوزه لصافي الفاتورة</span>
+                  }
+                </label>
+              }
+
+              <div class="sidebar-system-metadata-row">
+                <label class="input-wrapper-label">
+                  <span class="field-label-text">تاريخ الفاتورة </span>
+                  <input type="datetime-local" formControlName="invoiceDate" class="custom-input-element compact-padding" />
+                  @if (purchaseForm.get('invoiceDate')?.touched && purchaseForm.get('invoiceDate')?.invalid) {
+                    <span class="form-error-msg" style="color: #dc3545; display: block; margin-top: 4px; font-size: 12px;">التاريخ مطلوب</span>
+                  }
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="sidebar-dark-panel">
+            <h2 class="sidebar-dark-panel-title">خلاصة الحساب الفوري</h2>
+
+            <div class="dark-ledger-container">
+              <div class="ledger-data-row">
+                <span class="ledger-row-label">إجمالي قيمة السلع</span>
+                <span class="ledger-row-value">{{ subTotal() | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+
+              <div class="ledger-data-row deduction-text-row">
+                <span class="ledger-row-label">إجمالي الخصومات</span>
+                <span class="ledger-row-value">- {{ ((purchaseForm.value.supplierDiscount || 0)) | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+
+              <div class="ledger-data-row addition-text-row">
+                <span class="ledger-row-label">المصاريف المضافة</span>
+                <span class="ledger-row-value">+ {{ ((purchaseForm.value.extraExpenses || 0)) | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+
+              <hr class="ledger-separator-line" />
+
+              <div class="ledger-data-row grand-net-total-highlight-row">
+                <span class="ledger-row-label">صافي الفاتورة النهائي</span>
+                <span class="ledger-row-value">{{ netTotal() | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+
+              <div class="ledger-data-row liquidation-paid-row">
+                <span class="ledger-row-label">المدفوع من الخزينة</span>
+                <span class="ledger-row-value">{{ paidAmount() | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+
+              <div class="ledger-data-row remaining-debt-row" [class.has-active-debt]="remainingAmount() > 0">
+                <span class="ledger-row-label">المتبقي ذمة مالية آجل</span>
+                <span class="ledger-row-value">{{ remainingAmount() | currency:'EGP ':'symbol':'1.0-0' }}</span>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </aside>
+
+    </div>
+  </section>
+
+  <footer class="fixed-bottom-action-dock">
+    <div class="dock-content-wrapper">
+      <div class="dock-left-summary-block">
+        <span class="dock-summary-heading">الحالة الحسابية الحالية للعملية:</span>
+        <div class="dock-pills-row">
+          <div class="dock-status-badge">
+            <i class="fa-solid fa-hashtag"></i> الأصناف: <strong>{{ itemsFormArray.controls.length }}</strong>
+          </div>
+          <div class="dock-status-badge green-success-badge">
+            <i class="fa-solid fa-receipt"></i> الإجمالي المستحق: <strong>{{ netTotal() | currency:'EGP ':'symbol':'1.0-0' }}</strong>
+          </div>
+          @if(remainingAmount() > 0) {
+            <div class="dock-status-badge red-danger-badge">
+              <i class="fa-solid fa-triangle-exclamation"></i> آجل للمورد: <strong>{{ remainingAmount() | currency:'EGP ':'symbol':'1.0-0' }}</strong>
+            </div>
+          }
+        </div>
+      </div>
+
+      <div class="dock-buttons-group">
+        <button class="dock-action-btn primary-style" type="submit" [disabled]="isSaving()">
+          @if (isSaving()) {
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span>جاري حفظ الفاتورة...</span>
+          } @else {
+            <i class="fa-solid fa-cloud-arrow-up"></i>
+            <span>اعتماد فاتورة الشراء</span>
+          }
+        </button>
+      </div>
+    </div>
+  </footer>
+</form>
+}
+
+<ng-template #confirmTemplate>
+  <div class="alert-preview-modal-body" dir="rtl">
+    <div class="alert-summary-top-grid">
+      <div><span>المورد الحسابي:</span> <strong>{{ getSupplierName(purchaseForm.getRawValue()) }}</strong></div>
+      <div><span>مسار التوجيه المالي:</span> <strong>{{ getPaymentModeText(purchaseForm.value.paymentMode ?? 'Cash') }}</strong></div>
+      <div><span>صندوق الصرف النقدى:</span> <strong>{{ selectedAccount()?.name ?? 'حساب غير محدد' }}</strong></div>
+      <div><span>إجمالي عدد السطور:</span> <strong>{{ itemsFormArray.controls.length }} صنف</strong></div>
+    </div>
+
+    <table class="alert-items-table">
+      <thead>
+        <tr>
+          <th style="width: 40px; text-align: center;">#</th>
+          <th>الصنف والوصف التجاري للمنتج</th>
+          <th style="width: 100px; text-align: center;">الوحدة الواردة</th>
+          <th style="width: 70px; text-align: center;">الكمية</th>
+          <th style="width: 120px; text-align: left;">إجمالي القيمة</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (itemGroup of itemsFormArray.controls; track $index; let i = $index) {
+          <tr>
+            <td style="text-align: center; color: #777;">{{ i + 1 }}</td>
+            <td>
+              <strong style="color: #111;">
+                {{ itemGroup.get('mode')?.value === 'new' 
+                   ? itemGroup.get('newProduct.name')?.value 
+                   : itemGroup.get('productName')?.value || 'منتج قيد التوصيف' }}
+              </strong>
+            </td>
+            <td style="text-align: center;"><span class="table-row-inner-unit-pill">{{ itemGroup.get('unitType')?.value === 'MainUnit' ? 'وحدة رئيسية' : 'وحدة فرعية' }}</span></td>
+            <td style="text-align: center; font-weight: 900; color: #000;">{{ itemGroup.get('quantity')?.value || 0 }}</td>
+            <td style="text-align: left; font-weight: 900; color: #050505;">{{ rowTotal(itemGroup.getRawValue()) | currency:'EGP ':'symbol':'1.0-0' }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+
+    <div class="alert-totals-bottom-box">
+      <div><span>مجموع قيم السلع</span> <strong>{{ subTotal() | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+      <div><span>حجم الخصومات العامة</span> <strong>{{ (purchaseForm.value.supplierDiscount || 0) | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+      <div><span>مصاريف الشحن واللوجستيات</span> <strong>{{ (purchaseForm.value.extraExpenses || 0) | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+      <div class="highlighted-total-dark-box"><span>الصافي النهائي المستحق</span> <strong>{{ netTotal() | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+      <div><span>المسدد من الخزينة</span> <strong>{{ paidAmount() | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+      <div><span>الرصيد المتبقي (آجل)</span> <strong class="red-danger-text">{{ remainingAmount() | currency:'EGP ':'symbol':'1.0-0' }}</strong></div>
+    </div>
+  </div>
+</ng-template>
+
+<div id="receipt-print-zone" dir="rtl">
+  <div class="receipt-header-container">
+    <h2>كريستال للأدوات المنزلية</h2>
+    <p>مستند فاتورة شراء بضائع - نظام الإدارة المخزنية</p>
+    <p>
+      رقم الفاتورة #{{ printdata?.id }}
+    </p>
+    <div class="print-dashed-line"></div>
+  </div>
+
+  <div class="receipt-metadata-container">
+    <p>
+      <span>المورد الشريك:</span>
+      <strong class="ms-auto">{{ printdata?.supplierName }}</strong>
+    </p>
+
+    <p>
+      <span>طريقة السداد:</span>
+      @if(printdata?.paymentMode=='Cash'){
+      <strong class="ms-auto">كاش</strong>
+      }@else if(printdata?.paymentMode=='Credit'){
+        <strong class="ms-auto">تحويل</strong>
+      }@else if(printdata?.paymentMode=='Partial'){
+          <strong class="ms-auto">اجل</strong>
+      }
+    </p>
+
+    <p>
+      <span>صندوق الصرف المالي:</span>
+      <strong class="ms-auto">{{ printdata?.accountName }}</strong>
+    </p>
+
+    <p>
+      <span>تاريخ الفاتورة:</span>
+      <strong class="ms-auto">
+        {{ printdata?.invoiceDate | date:'yyyy-MM-dd HH:mm' }}
+      </strong>
+    </p>
+
+    <p>
+      <span>الكاشير:</span>
+      <strong class="ms-auto">{{ printdata?.cashierName }}</strong>
+    </p>
+
+  </div>
+
+  <div class="print-dashed-line"></div>
+
+  <table class="receipt-items-print-table">
+    <thead>
+      <tr>
+        <th style="text-align:right;width:50%">الصنف</th>
+        <th style="text-align:center;width:15%">الكمية</th>
+        <th style="text-align:center;width:15%">السعر</th>
+        <th style="text-align:left;width:20%">الإجمالي</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of printdata?.items; track item.id) {
+        <tr>
+          <td style="text-align:right">
+            <span class="print-item-main-title">{{ item.productName }}</span>
+          </td>
+          <td style="text-align:center">{{ item.quantity }}</td>
+          <td style="text-align:center">{{ item.finalUnitPrice | currency:'':'':'1.0-0' }}</td>
+          <td style="text-align:left">{{ item.totalPrice | currency:'':'':'1.0-0' }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="print-dashed-line"></div>
+
+  <div class="receipt-totals-print-block">
+    <p>
+      <span>إجمالي البضائع الواردة:</span>
+      <strong>{{ printdata?.subTotal | currency:'':'':'1.0-0' }} ج.م</strong>
+    </p>
+    <p>
+      <span>الخصم الممنوح:</span>
+      <strong>{{ printdata?.supplierDiscount | currency:'':'':'1.0-0' }} ج.م</strong>
+    </p>
+    <p>
+      <span>المصاريف الإضافية:</span>
+      <strong>{{ printdata?.extraExpenses | currency:'':'':'1.0-0' }} ج.م</strong>
+    </p>
+
+    <div class="print-dashed-line"></div>
+
+    <div class="print-net-total-row">
+      <span>الصافي النهائي:</span>
+      <strong>{{ printdata?.netTotal | currency:'':'':'1.0-0' }} ج.م</strong>
+    </div>
+
+    <p>
+      <span>المدفوع:</span>
+      <strong>{{ printdata?.paidAmount | currency:'':'':'1.0-0' }} ج.م</strong>
+    </p>
+    <p>
+      <span>المتبقي:</span>
+      <strong>{{ printdata?.remainingAmount | currency:'':'':'1.0-0' }} ج.م</strong>
+    </p>
+  </div>
+
+  <div class="receipt-footer-container">
+    <div class="print-dashed-line"></div>
+    <p>تم إنشاء الفاتورة بواسطة نظام كريستال لإدارة المخازن والمبيعات</p>
+  </div>
+</div>
